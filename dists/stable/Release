@@ -1,13 +1,13 @@
 Origin: claude-desktop-debian
 Label: Claude Desktop for Linux
 Codename: stable
-Date: Fri, 27 Nov 2026 03:48:35 UTC
+Date: Thu, 03 Dec 2026 01:32:42 UTC
 Architectures: amd64 arm64
 Components: main
 Description: Claude Desktop unofficial Linux packages
 MD5Sum:
- 5cc3b327edcc31bce998cdfdc491100a 1976 main/binary-amd64/Packages
- b0dd42a54c20b973eddff4fc54cc9596 997 main/binary-amd64/Packages.gz
+ 3324f6da5f09675ca1e5f8d3116daef7 1978 main/binary-amd64/Packages
+ c37d0d5136b05d7cfd5bdc6efe57c0dc 998 main/binary-amd64/Packages.gz
  a2caf00b1736931b4559667c8bf5a6b1 2032 main/dep11/Components-amd64.yml
  c42448b3382ca36891d9fd26b1e32258 10240 main/dep11/icons-48x48.tar
  35cc535707ac9c44e8d95a3ee4a4579b 10240 main/dep11/icons-64x64.tar
@@ -17,14 +17,14 @@ MD5Sum:
  137e8173c1c20305592659c29cd484d0 5835 main/dep11/icons-64x64.tar.gz
  69b8822b1a32f40dafaf91d58617c07f 17506 main/dep11/icons-128x128.tar.gz
  02bfdb0962fdcbc813da34967372124d 152 main/binary-amd64/Release
- 20a9214a82f7e3412be272e9bc6650c2 1988 main/binary-arm64/Packages
- 612724e96a4e7054e5ed5005f50d2c31 1001 main/binary-arm64/Packages.gz
+ e285088567418e5a91a2ba862957c208 1990 main/binary-arm64/Packages
+ 7c7520cfdb6be74637a9e9c6b685d920 1002 main/binary-arm64/Packages.gz
  a2caf00b1736931b4559667c8bf5a6b1 2032 main/dep11/Components-arm64.yml
  f3da0024aea2fcd605593a480830f01e 896 main/dep11/Components-arm64.yml.gz
  a34b0e690522268f14683fbce7f31005 152 main/binary-arm64/Release
 SHA1:
- 3d641d923a735ec82288817b9abbbdda5f1b964d 1976 main/binary-amd64/Packages
- 63d76784762faa7ec1c770c69765ff0b49ed689f 997 main/binary-amd64/Packages.gz
+ c0c8375644f930ddcd8fc1f52480f355c1626039 1978 main/binary-amd64/Packages
+ dfbd7af263cfaefb3793e46e67f8d073f2efc233 998 main/binary-amd64/Packages.gz
  b9be377a25fa9c6b124ce19c6ecf9d4223041f96 2032 main/dep11/Components-amd64.yml
  ac4afe934a291efc3fdf55c1f28ca4e069b5b736 10240 main/dep11/icons-48x48.tar
  6d75a35930ce8ffcf51e24bf42306dbe69e11fa2 10240 main/dep11/icons-64x64.tar
@@ -34,14 +34,14 @@ SHA1:
  cb8d2916bf0c63103537fc13b33999f6b6275687 5835 main/dep11/icons-64x64.tar.gz
  aa5bb3c880219f9d68cf660cd7664a7d4d57d0ac 17506 main/dep11/icons-128x128.tar.gz
  7e6572fbede38f2753bbf46197b1db20fc4c57a0 152 main/binary-amd64/Release
- e1da56142cf7843facc4752d5feaa69a898d184c 1988 main/binary-arm64/Packages
- cfcc9d992211220c1284efb3292a2c09d3cecc05 1001 main/binary-arm64/Packages.gz
+ 4598090aa4d4134392c289808ef4952540a30e76 1990 main/binary-arm64/Packages
+ da8ad8f9c96784efae8dd9292c50e998b07b023e 1002 main/binary-arm64/Packages.gz
  b9be377a25fa9c6b124ce19c6ecf9d4223041f96 2032 main/dep11/Components-arm64.yml
  201bdc89aabcb2eb88a85ca6e857793cbd1d082b 896 main/dep11/Components-arm64.yml.gz
  9802bd79bf2009c5180e1df0d99da2dc7ba8f2f4 152 main/binary-arm64/Release
 SHA256:
- b34d955f3905d003f5e3122de4f51733365d59fca58195c32ad50430f8128eab 1976 main/binary-amd64/Packages
- 67ff0048e201b6f4cb8e7bdac47d8e7797a42fdd7bc22b11ec38482d0e4743dd 997 main/binary-amd64/Packages.gz
+ 1e3a2d32bfdc1370e4ea66091c75353244363c7f2435ff06fe10116a2757ba58 1978 main/binary-amd64/Packages
+ c6e366d56daed5e1a073c64c3df5da5d5df5aa9a17303dec95bb9f23eedf4496 998 main/binary-amd64/Packages.gz
  88bb01875a7b2f69efad5c83e0fe7f8fcfd125f4d3b1a436f6bc0dcefa3e418c 2032 main/dep11/Components-amd64.yml
  b2dfd153b995cb9d92ebd4a2f14fb62d5a282d0b5a3c2d03a9df8ae73f06d7bd 10240 main/dep11/icons-48x48.tar
  fbf855288c4fb08da862ecad470015683ed342f9b085e5cd94962fa8b54fe970 10240 main/dep11/icons-64x64.tar
@@ -51,8 +51,8 @@ SHA256:
  3890330b758a5f6be1be0f815ee929e114a941df1ba23e5061b4c6b44e37a90b 5835 main/dep11/icons-64x64.tar.gz
  f8fba6e6f03adaef6a9c3e10099c74907084c06f7191aaa860bdf282c7c9dde4 17506 main/dep11/icons-128x128.tar.gz
  2a288260d0eff0aee3beac611d50b711a495e6eaf053fffddf35ebdf498b0247 152 main/binary-amd64/Release
- 8304ca84811db86bf10d7c2ee6431b38adb9510bbe20b1d5321121dc879a2498 1988 main/binary-arm64/Packages
- 4bc907c16c4f5701862ce8abf28928a8b4fa87d04141d30fc8618183b5d611ac 1001 main/binary-arm64/Packages.gz
+ 76608c71084a6d2d7f4f32d6a2f250631c1035ed9c2b7107c709b4e9aaa1d9f1 1990 main/binary-arm64/Packages
+ 0e286f2588a8ff4b1600661b939f65f1e362f6e9c4b1a3fe0e5274e65371f4bf 1002 main/binary-arm64/Packages.gz
  88bb01875a7b2f69efad5c83e0fe7f8fcfd125f4d3b1a436f6bc0dcefa3e418c 2032 main/dep11/Components-arm64.yml
  b904cb0385f1e3eeacb3996dc350584243b97a494f279c735096a12a5a3da24d 896 main/dep11/Components-arm64.yml.gz
  96728c0041e79a804531562cb2d8fb2e94869e09578537b2bc0afacf3de7025e 152 main/binary-arm64/Release

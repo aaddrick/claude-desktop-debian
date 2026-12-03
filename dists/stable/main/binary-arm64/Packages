@@ -7,16 +7,16 @@ Priority: optional
 Section: utils
 Filename: pool/main/c/claude-desktop/claude-desktop_1.16000.0-1_all.deb
 Size: 624
-SHA256: 9dec0e6d13b01d4477e5b9abae7f1478820d5073caaff812954bd9bf3c55c9db
-SHA1: bb1f0e4f1f4f428745e66455c01c60edd0df17ef
-MD5sum: d3960b7fbdfe75f4ac320d25ccf32862
+SHA256: 8dc1e74a62b05b17fd240a7cff139490d7f7924b92d3e08a153057c0c783b242
+SHA1: 1c842e818effa33f9562cb2c8bc0c9ce915cb806
+MD5sum: d27bd8fc95ade5f26d33d55ca65677e5
 Description: Transitional package for the rename to claude-desktop-unofficial
  This dummy package eases upgrades from the legacy 'claude-desktop'
  community repack to its new name, claude-desktop-unofficial.
  It can be safely removed after the upgrade.
 
 Package: claude-desktop-unofficial
-Version: 6.28899.6-3.3.21
+Version: 18.19841.1-3.3.21
 Architecture: arm64
 Conflicts: claude-desktop (<< 1.16000)
 Replaces: claude-desktop (<< 1.16000)
@@ -25,11 +25,11 @@ Recommends: libasound2t64 | libasound2 | pulseaudio, libayatana-appindicator3-1 
 Maintainer: Claude Desktop Linux Maintainers
 Priority: optional
 Section: utils
-Filename: pool/main/c/claude-desktop-unofficial/claude-desktop-unofficial_6.28899.6-3.3.21_arm64.deb
-Size: 205911630
-SHA256: f8b0fddd51b2198b2d049455e447a4fa0ccd67e39be429e1335375a09007e450
-SHA1: 7450eb3ad166d1af59b7d9cb00c0346aab3f55c8
-MD5sum: 1f906e9161ee245028d54f48c0ac2528
+Filename: pool/main/c/claude-desktop-unofficial/claude-desktop-unofficial_18.19841.1-3.3.21_arm64.deb
+Size: 209662650
+SHA256: ebaf2b1bcb37aac7857758c163e45560aee15017593356536d6a2ad434e331f8
+SHA1: 9ff513fb4d39ea65f6c8b7e4974230c0fed832e1
+MD5sum: 5635ac5d0432a7676d0ee139bb54974e
 Description: Claude Desktop for Linux
  Claude is an AI assistant from Anthropic.
  This package provides the desktop interface for Claude.
