@@ -67,7 +67,7 @@ H-prefix harness self-tests.
 | [T38](../../docs/testing/cases/code-tab-handoff.md#t38--continue-in-ide) | Bundled `index.js` contains `LocalSessions_$_openInEditor` eipc channel name (Tier 1 fingerprint) | file probe |
 | [T38b](../../docs/testing/cases/code-tab-handoff.md#t38--continue-in-ide) | After `seedFromHost` + `userLoaded`, the `LocalSessions_$_openInEditor` eipc handler is registered on the claude.ai webContents (Tier 2 runtime sibling of T38) | L1 (eipc registry) |
 | H01 | CDP auth gate exits with code 1 when spawned with `--remote-debugging-port` and no `CLAUDE_CDP_AUTH` token | spawn probe |
-| H03 | Active-patch fingerprints present in `app.asar` (quick-window `XDG_CURRENT_DESKTOP` gate, org-plugins Linux case) + `productName` guard — tracks the `active_patches` array (patch-zero, D-002) | file probe |
+| H03 | Active-patch fingerprints present in `app.asar` (quick-window `XDG_CURRENT_DESKTOP` gate) + `productName` guard — tracks the `active_patches` array (patch-zero, D-002) | file probe |
 | H05 | UI-drift canary against the AX-tree fingerprint walker (requires `CLAUDE_TEST_USE_HOST_CONFIG=1`) | L1 (AX) |
 
 H02 (frame-fix injection) and H04 (2.x cowork-vm-service daemon

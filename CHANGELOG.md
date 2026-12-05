@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Removed
+
+- **BREAKING** for MDM-managed org plugins: the org-plugins asar patch is retired. Claude Desktop 18.35363.2 ships its own Linux case in the org-plugins path switch, so the patch changed nothing and the retirement tripwire failed the 18.35363.2 tag build. The Linux org-plugins directory is now upstream's `/etc/claude-desktop/org-plugins` instead of our `/etc/claude/org-plugins`; move any plugin directories there ([#1002](https://github.com/aaddrick/claude-desktop-debian/issues/1002))
+
 ## [v3.3.21] — 2026-11-27
 
 ### Added
