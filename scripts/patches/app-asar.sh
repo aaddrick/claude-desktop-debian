@@ -23,9 +23,6 @@
 #   patch_quick_window       — Electron-on-KDE stale-focus bug: official
 #                              bundle still hides without blur() (pending
 #                              Plasma repro; drop if it doesn't reproduce)
-#   patch_org_plugins_path   — upstream platform switch has no linux case,
-#                              so MDM org plugins are dead on Linux without
-#                              this (filed upstream)
 #   patch_virtiofsd_probe    — upstream resolves virtiofsd from two paths
 #                              plus an Ubuntu-22-only bundled fallback, so
 #                              Cowork reports "requires QEMU" on
@@ -61,7 +58,6 @@
 #                              instead. Interim pending upstream.
 active_patches=(
 	patch_quick_window
-	patch_org_plugins_path
 	patch_virtiofsd_probe
 	patch_cowork_firmware_probe
 	patch_cowork_bwrap
@@ -85,7 +81,6 @@ active_patches=(
 # Every entry in active_patches needs a row (tests/app-asar.bats).
 declare -gA patch_retirement=(
 	[patch_quick_window]='behavior: Electron-on-KDE stale focus (#393)'
-	[patch_org_plugins_path]='bytes: no linux case upstream (unreported)'
 	[patch_virtiofsd_probe]='bytes: 771-cowork-virtiofsd-probe.md'
 	[patch_cowork_firmware_probe]='bytes: 884-cowork-firmware-probe.md'
 	[patch_cowork_bwrap]='never: opt-in bwrap backend (#772)'
@@ -204,8 +199,8 @@ _bundle_digest() {
 }
 
 # A patch's own success message is not evidence that it changed
-# anything: org-plugins.sh reports "Added" after a sed that may not have
-# matched. So the orchestrator measures instead. On the pristine bundle
+# anything: the retired org-plugins.sh reported "Added" after a sed that
+# had not matched. So the orchestrator measures instead. On the pristine bundle
 # every active patch must change bytes (a no-op means upstream fixed it
 # or the anchor moved); on a re-run over an already-patched bundle
 # (PATCH_STAGE_RERUN=1, the harness's idempotency pass) none may.

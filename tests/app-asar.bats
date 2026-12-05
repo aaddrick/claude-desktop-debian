@@ -290,8 +290,8 @@ _fm_anchor_lines() {
 # Every build starts from the pristine official bundle, so an active
 # patch that changes no bytes there has either been fixed upstream or
 # lost its anchor — both need a human before shipping. A patch's own
-# "applied" message is not evidence (org-plugins.sh prints "Added"
-# after a sed that may not have matched), so the orchestrator measures
+# "applied" message is not evidence (the retired org-plugins.sh printed
+# "Added" after a sed that had not matched), so the orchestrator measures
 # the bundle before and after each patch instead.
 # =============================================================================
 

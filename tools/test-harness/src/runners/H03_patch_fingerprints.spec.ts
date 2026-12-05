@@ -13,7 +13,8 @@ import { readAsarFile, resolveAsarPath } from '../lib/asar.js';
 // that string is absent and the patch's behavior is gone.
 //
 // The manifest below must track active_patches — currently
-// quick-window.sh and org-plugins.sh. Fingerprints are pinned to
+// quick-window.sh (org-plugins.sh retired: upstream ships its own
+// linux case since 18.35363.2). Fingerprints are pinned to
 // STRINGS THE PATCH INJECTS (not strings the patch matches against),
 // so an upstream rename of the matched site doesn't false-positive a
 // passing patch. Verified against pristine official 1.18286.0 bytes:
@@ -44,16 +45,6 @@ const MANIFEST: PatchEntry[] = [
 			'workarounds guarded by (process.env.XDG_CURRENT_DESKTOP||"")' +
 			'.toLowerCase().includes("kde"); same fingerprint S09 asserts. ' +
 			'Pristine official bundle: zero occurrences.',
-	},
-	{
-		patch: 'org-plugins.sh',
-		fingerprint: 'case"linux":return"/etc/claude/org-plugins"',
-		file: '.vite/build/index.js',
-		source:
-			'patches/org-plugins.sh inserts a Linux case into the ' +
-			'org-plugins source-dir platform switch (upstream only has ' +
-			'darwin/win32 cases; the default returns null and silently ' +
-			'disables the marketplace feature on Linux).',
 	},
 ];
 
