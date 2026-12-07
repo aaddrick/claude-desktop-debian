@@ -382,6 +382,24 @@ _launch_in_order() {
 	[[ "${lines[0]}" == 'Arguments: claude://claude.ai/magic-link#<redacted> --flag' ]]
 }
 
+@test "log_message: redacts every claude:// URL in one message" {
+	setup_logging
+	log_message 'Arguments: claude://claude.ai/magic-link?anon_id=ANON111#TOKEN222 claude://login/google-auth?code=SECRET333'
+	run cat "$log_file"
+	[[ "$output" != *TOKEN222* ]]
+	[[ "$output" != *SECRET333* ]]
+	[[ "${lines[0]}" == 'Arguments: claude://claude.ai/magic-link?<redacted> claude://login/google-auth?<redacted>' ]]
+}
+
+@test "log_message: redacts an upper-case CLAUDE:// scheme" {
+	setup_logging
+	log_message 'Arguments: CLAUDE://claude.ai/magic-link?anon_id=ANON444#TOKEN555'
+	run cat "$log_file"
+	[[ "$output" != *ANON444* ]]
+	[[ "$output" != *TOKEN555* ]]
+	[[ "${lines[0]}" == 'Arguments: CLAUDE://claude.ai/magic-link?<redacted>' ]]
+}
+
 @test "log_message: leaves a bare claude:// URL untouched" {
 	setup_logging
 	log_message 'Arguments: claude://claude.ai/new --flag'

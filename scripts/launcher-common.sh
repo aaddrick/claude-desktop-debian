@@ -60,13 +60,14 @@ setup_logging() {
 # login is not the only callback: the email sign-in link arrives as
 # claude://claude.ai/magic-link?anon_id=<id>#<token>. So redact the query
 # and the fragment of every claude:// URL, keeping scheme, host and path,
-# and the ? or # that opened the redacted part.
+# and the ? or # that opened the redacted part. URL schemes are
+# case-insensitive, so the guard and the sed match ignore case too.
 log_message() {
 	[[ -n ${log_file:-} ]] || return 0
 	local msg="$*"
-	if [[ "$msg" == *claude://* ]]; then
+	if [[ "${msg,,}" == *claude://* ]]; then
 		msg=$(printf '%s' "$msg" \
-			| sed -E 's#(claude://[^ ?#]*)([?#])[^ ]*#\1\2<redacted>#g')
+			| sed -E 's#(claude://[^ ?#]*)([?#])[^ ]*#\1\2<redacted>#gI')
 	fi
 	echo "$msg" >> "$log_file"
 }
