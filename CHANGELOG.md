@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Security
+
+- `launcher.log` no longer keeps the email sign-in link. The app receives it as `claude://claude.ai/magic-link?anon_id=<id>#<token>`, and LOG-1 redacted only `claude://login` URLs, so the `Arguments:` and `Executing:` lines kept the query and fragment in full. The launcher now redacts the query and fragment of every `claude://` URL and keeps the scheme, host and path. Existing logs are not rewritten: delete `~/.cache/claude-desktop-debian/launcher.log*` before you share an older one.
+
 ## [v3.3.21] — 2026-11-27
 
 ### Added

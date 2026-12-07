@@ -359,6 +359,36 @@ _launch_in_order() {
 	[[ "${lines[1]}" == *'--class=com.anthropic.Claude claude://login/google-auth?<redacted>' ]]
 }
 
+@test "log_message: redacts the magic-link query and fragment" {
+	setup_logging
+	log_message 'Arguments: claude://claude.ai/magic-link?anon_id=ANON123#TOKEN456:QkFTRTY0=='
+	log_message 'Executing: /usr/lib/claude-desktop/claude-desktop --class=com.anthropic.Claude claude://claude.ai/magic-link?anon_id=ANON789#TOKEN012:QkFTRTY0=='
+	run cat "$log_file"
+	[[ "$output" != *ANON123* ]]
+	[[ "$output" != *TOKEN456* ]]
+	[[ "$output" != *ANON789* ]]
+	[[ "$output" != *TOKEN012* ]]
+	[[ "$output" != *QkFTRTY0* ]]
+	# Host and path are kept for context.
+	[[ "${lines[0]}" == 'Arguments: claude://claude.ai/magic-link?<redacted>' ]]
+	[[ "${lines[1]}" == *'--class=com.anthropic.Claude claude://claude.ai/magic-link?<redacted>' ]]
+}
+
+@test "log_message: redacts a claude:// fragment with no query" {
+	setup_logging
+	log_message 'Arguments: claude://claude.ai/magic-link#TOKEN345:QkFTRTY0== --flag'
+	run cat "$log_file"
+	[[ "$output" != *TOKEN345* ]]
+	[[ "${lines[0]}" == 'Arguments: claude://claude.ai/magic-link#<redacted> --flag' ]]
+}
+
+@test "log_message: leaves a bare claude:// URL untouched" {
+	setup_logging
+	log_message 'Arguments: claude://claude.ai/new --flag'
+	run cat "$log_file"
+	[[ "${lines[0]}" == 'Arguments: claude://claude.ai/new --flag' ]]
+}
+
 @test "log_message: leaves non-login messages untouched" {
 	setup_logging
 	log_message 'Executing: /usr/lib/claude-desktop/claude-desktop --class=com.anthropic.Claude'
