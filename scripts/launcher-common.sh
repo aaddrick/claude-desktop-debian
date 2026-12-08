@@ -56,12 +56,18 @@ setup_logging() {
 # reaches both the "Arguments:" and "Executing:" lines. Strip the query
 # string of any claude://login token before writing, keeping the path for
 # context. Guarded so the common case pays no subprocess.
+#
+# login is not the only callback: the email sign-in link arrives as
+# claude://claude.ai/magic-link?anon_id=<id>#<token>. So redact the query
+# and the fragment of every claude:// URL, keeping scheme, host and path,
+# and the ? or # that opened the redacted part. URL schemes are
+# case-insensitive, so the guard and the sed match ignore case too.
 log_message() {
 	[[ -n ${log_file:-} ]] || return 0
 	local msg="$*"
-	if [[ "$msg" == *claude://login* ]]; then
+	if [[ "${msg,,}" == *claude://* ]]; then
 		msg=$(printf '%s' "$msg" \
-			| sed -E 's#(claude://login[^ ?]*)\?[^ ]*#\1?<redacted>#g')
+			| sed -E 's#(claude://[^ ?#]*)([?#])[^ ]*#\1\2<redacted>#gI')
 	fi
 	echo "$msg" >> "$log_file"
 }
