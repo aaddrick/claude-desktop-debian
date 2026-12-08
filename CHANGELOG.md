@@ -8,13 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+## [v3.3.22] — 2026-12-08
+
 ### Removed
 
-- **BREAKING** for MDM-managed org plugins: the org-plugins asar patch is retired. Claude Desktop 18.35363.2 ships its own Linux case in the org-plugins path switch, so the patch changed nothing and the retirement tripwire failed the 18.35363.2 tag build. The Linux org-plugins directory is now upstream's `/etc/claude-desktop/org-plugins` instead of our `/etc/claude/org-plugins`; move any plugin directories there ([#1002](https://github.com/aaddrick/claude-desktop-debian/issues/1002))
+- **BREAKING** for MDM-managed org plugins: the org-plugins asar patch is retired. Claude Desktop 18.35363.2 ships its own Linux case in the org-plugins path switch, so the patch changed nothing and the retirement tripwire failed the 18.35363.2 tag build. The Linux org-plugins directory is now upstream's `/etc/claude-desktop/org-plugins` instead of our `/etc/claude/org-plugins`; move any plugin directories there ([#1002](https://github.com/aaddrick/claude-desktop-debian/issues/1002), [#1003](https://github.com/aaddrick/claude-desktop-debian/pull/1003))
 
 ### Security
 
-- `launcher.log` no longer keeps the email sign-in link. The app receives it as `claude://claude.ai/magic-link?anon_id=<id>#<token>`, and LOG-1 redacted only `claude://login` URLs, so the `Arguments:` and `Executing:` lines kept the query and fragment in full. The launcher now redacts the query and fragment of every `claude://` URL and keeps the scheme, host and path. Existing logs are not rewritten: delete `~/.cache/claude-desktop-debian/launcher.log*` before you share an older one.
+- `launcher.log` no longer keeps the email sign-in link. The app receives it as `claude://claude.ai/magic-link?anon_id=<id>#<token>`, and LOG-1 redacted only `claude://login` URLs, so the `Arguments:` and `Executing:` lines kept the query and fragment in full. The launcher now redacts the query and fragment of every `claude://` URL and keeps the scheme, host and path. Existing logs are not rewritten: delete `~/.cache/claude-desktop-debian/launcher.log*` before you share an older one. Reported by @yannicklescure (GHSA-v8w2-684j-rjqh)
 
 ## [v3.3.21] — 2026-11-27
 
