@@ -76,10 +76,9 @@ To build a version before the automation catches it, download the `.deb` from th
 
 ## The patch stage (patch-zero contract)
 
-`active_patches` in `scripts/patches/app-asar.sh` lists every asar patch still active. The default verdict for any patch is delete: when the array is empty, the official `app.asar` ships **byte-identical** — it is never extracted or repacked. Seven patches are currently active:
+`active_patches` in `scripts/patches/app-asar.sh` lists every asar patch still active. The default verdict for any patch is delete: when the array is empty, the official `app.asar` ships **byte-identical** — it is never extracted or repacked. Six patches are currently active:
 
 - `patch_quick_window` (`scripts/patches/quick-window.sh`) — KDE-gated blur/focus workaround so the main window reappears after a Quick Entry submit (Electron stale-focus bug on Plasma).
-- `patch_org_plugins_path` (`scripts/patches/org-plugins.sh`) — adds a `case "linux"` to the upstream org-plugins platform switch, which only handles darwin/win32; without it MDM org plugins are silently dead on Linux.
 - `patch_virtiofsd_probe` (`scripts/patches/virtiofsd-probe.sh`) — un-gates upstream's bundled virtiofsd fallback, which is otherwise Ubuntu-22-only, so Cowork stops reporting "requires QEMU" on Arch, Debian and Pop!_OS hosts with a complete KVM stack. System paths stay preferred.
 - `patch_cowork_firmware_probe` (`scripts/patches/cowork-firmware-probe.sh`) — adds the firmware paths Arch, EL and openSUSE use after upstream's two `/usr/share/OVMF` paths, and teaches the VARS derivation openSUSE's `-code.bin`/`-vars.bin` names.
 - `patch_cowork_bwrap` (`scripts/patches/cowork-bwrap.sh`) — the opt-in bubblewrap Cowork backend for hosts without KVM; every branch is gated on `COWORK_VM_BACKEND=bwrap`.

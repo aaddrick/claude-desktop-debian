@@ -192,8 +192,7 @@ main() {
 	echo '=== marker check ==='
 	local marker
 	for marker in '/*cowork-bwrap-spawn*/' '/*cowork-bwrap-dl*/' \
-		'CLAUDE_TRAY_USE_DARK_ICON' '/etc/claude/org-plugins' \
-		'XDG_CURRENT_DESKTOP'; do
+		'CLAUDE_TRAY_USE_DARK_ICON' 'XDG_CURRENT_DESKTOP'; do
 		_check "marker present: $marker" \
 			grep -rqF -- "$marker" "$tmp/verify/.vite/build"
 	done

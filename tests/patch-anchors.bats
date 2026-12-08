@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
 #
-# patch_quick_window / patch_org_plugins_path / patch_virtiofsd_probe:
-# the three asar patches that had no BATS coverage until #820, plus
+# patch_quick_window / patch_virtiofsd_probe: asar patches that had no BATS coverage until #820, plus
 # patch_cowork_firmware_probe (#884). Each is
 # exercised against BOTH shipped shapes, because 1.26832.0 swapped the
 # bundler and re-emitted the same code differently:
@@ -19,7 +18,7 @@
 # (docs/learnings/test-methodology-and-coverage.md).
 
 setup() {
-	for p in quick-window org-plugins virtiofsd-probe cowork-firmware-probe \
+	for p in quick-window virtiofsd-probe cowork-firmware-probe \
 		cowork-bwrap; do
 		# shellcheck source=/dev/null
 		source "$BATS_TEST_DIRNAME/../scripts/patches/$p.sh"
@@ -145,57 +144,6 @@ QW_2_19675_SIBLING='c.webContents.setWindowOpenHandler((()=>({action:"deny"}))),
 	# Name the anchor: the submit anchor is absent from this fixture
 	# too, so a bare 'matched no file' would pass on that miss alone.
 	[[ $output == *"Anchor 'quick-window setAlwaysOnTop' matched no file"* ]]
-}
-
-# =============================================================================
-# org-plugins
-# =============================================================================
-
-# 1.24012.11 shipped bytes.
-ORG_OLD='return"/Library/Application Support/Claude/org-plugins";case"win32":return C.join("C:\\Program Files","Claude","org-plugins");default:return null}}'
-
-# 1.26832.0 shipped bytes: backticks throughout, indirect join callee.
-ORG_NEW='return`/Library/Application Support/Claude/org-plugins`;case`win32`:return(0,j.join)(`C:\\Program Files`,`Claude`,`org-plugins`);default:return null}}'
-
-@test "org-plugins: injects the linux case on the 1.24012.11 shape" {
-	_chunk 'index.chunk-test.js' "$ORG_OLD"
-	run patch_org_plugins_path
-	[[ $status -eq 0 ]]
-	grep -qF 'case"linux":return"/etc/claude/org-plugins";default:return null' \
-		"$BUILD/index.chunk-test.js"
-}
-
-@test "org-plugins: injects the linux case on the 1.26832.0 shape" {
-	_chunk 'index.chunk-test.js' "$ORG_NEW"
-	run patch_org_plugins_path
-	[[ $status -eq 0 ]]
-	# Injected ahead of default:, and our own JS stays double-quoted.
-	grep -qF 'case"linux":return"/etc/claude/org-plugins";default:return null' \
-		"$BUILD/index.chunk-test.js"
-}
-
-@test "org-plugins: idempotent and byte-identical on re-run" {
-	# The insertion splits the compound switch anchor, so a resolution
-	# anchor keyed on that shape would fail to find the file at all on
-	# the second pass, before the idempotency guard could fire (#820).
-	_chunk 'index.chunk-test.js' "$ORG_NEW"
-	patch_org_plugins_path
-	local first; first="$(cat "$BUILD/index.chunk-test.js")"
-	run patch_org_plugins_path
-	[[ $status -eq 0 ]]
-	[[ $output == *'already present'* ]]
-	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$first" ]]
-}
-
-@test "org-plugins: switch without the default arm is left alone" {
-	# One edit short: the resolver still finds the file via the darwin
-	# path, but the compound switch anchor must not match.
-	_chunk 'index.chunk-test.js' \
-		'return`/Library/Application Support/Claude/org-plugins`;case`win32`:return`x`}}'
-	run patch_org_plugins_path
-	[[ $status -eq 0 ]]
-	run grep -qF '/etc/claude/org-plugins' "$BUILD/index.chunk-test.js"
-	[[ $status -ne 0 ]]
 }
 
 # =============================================================================
