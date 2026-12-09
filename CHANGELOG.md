@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- The launcher detects Niri and Cinnamon again under a Turkish or Azerbaijani locale. Bash lowercases by the locale's rules, so an uppercase `I` became a dotless `ı`: `XDG_CURRENT_DESKTOP=NIRI` read as `nırı`, missed the Niri match and stayed on XWayland, and `CINNAMON` missed the dark-panel tray check. The build's `--build APPIMAGE` and `--build NIX` failed validation the same way. These values are now lowercased by ASCII rules ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 ## [v3.3.24] — 2026-12-11
 
 ### Fixed

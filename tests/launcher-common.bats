@@ -31,6 +31,13 @@ count_enable_features() {
 	echo "$n"
 }
 
+# Skip unless the Turkish UTF-8 locale is installed: its I -> ı
+# lowercasing is what broke ${var,,} matches in #997.
+require_tr_locale() {
+	locale -a 2>/dev/null | grep -qixE 'tr_TR\.utf-?8' \
+		|| skip 'tr_TR.UTF-8 locale not installed'
+}
+
 setup() {
 	TEST_TMP=$(mktemp -d)
 	export TEST_TMP
@@ -569,6 +576,18 @@ _launch_in_order() {
 }
 
 @test "detect_display_backend: Niri case-insensitive detection" {
+	WAYLAND_DISPLAY="wayland-0"
+	XDG_CURRENT_DESKTOP="NIRI"
+	setup_logging
+	detect_display_backend
+	[[ $use_x11_on_wayland == false ]]
+}
+
+@test "detect_display_backend: uppercase NIRI detected under tr_TR (#997)" {
+	# ${var,,} follows the locale: under tr_TR NIRI lowercased to nırı
+	# (dotless ı) and missed *niri*, leaving Niri on XWayland.
+	require_tr_locale
+	export LC_ALL=tr_TR.UTF-8
 	WAYLAND_DISPLAY="wayland-0"
 	XDG_CURRENT_DESKTOP="NIRI"
 	setup_logging
@@ -3836,6 +3855,28 @@ EOF
 	setup_tray_icon_env
 	[[ $CLAUDE_TRAY_USE_DARK_ICON == 1 ]]
 	grep -q 'TrayIconLinux-Dark.png' "$log_file"
+}
+
+@test "setup_tray_icon_env: CINNAMON detected under tr_TR (#997)" {
+	# Under tr_TR ${var,,} turned CINNAMON into cınnamon (dotless ı),
+	# which missed *cinnamon* and skipped the dark-panel check.
+	require_tr_locale
+	export LC_ALL=tr_TR.UTF-8
+	unset CLAUDE_TRAY_USE_DARK_ICON
+	export XDG_CURRENT_DESKTOP=CINNAMON
+	mkdir -p "$TEST_TMP/bin"
+	cat > "$TEST_TMP/bin/gsettings" << 'EOF'
+#!/usr/bin/env bash
+if [[ $1 == get && $3 == name ]]; then
+	printf "'Mint-Y-Dark-Aqua'\n"
+fi
+EOF
+	chmod +x "$TEST_TMP/bin/gsettings"
+	PATH="$TEST_TMP/bin:$PATH"
+	log_file="$TEST_TMP/launcher.log"
+	: > "$log_file"
+	setup_tray_icon_env
+	[[ $CLAUDE_TRAY_USE_DARK_ICON == 1 ]]
 }
 
 @test "setup_tray_icon_env: cinnamon light theme leaves env unset" {
