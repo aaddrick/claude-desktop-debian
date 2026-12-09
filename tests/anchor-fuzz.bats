@@ -165,12 +165,12 @@ _same() {
 	_fuzz "$repo_root" --variant identity
 	echo "$output"
 	[[ $status -eq 0 ]]
-	[[ $output == *'OK=7'* ]]
+	[[ $output == *'OK=6'* ]]
 }
 
 @test "identity not all OK exits 3, so a stale site map cannot pass" {
-	_override 'patch_org_plugins_path() { return 1; }'
-	_fuzz "$fake_repo" --variant identity --patch patch_org_plugins_path
+	_override 'patch_cowork_firmware_probe() { return 1; }'
+	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe
 	[[ $status -eq 3 ]]
 }
 
@@ -191,15 +191,35 @@ _same() {
 	[[ $(_result patch_cowork_firmware_probe spaced) == NOOP ]]
 }
 
-@test "classify: the linux case after default is MISAPPLY" {
-	# One edit from the real patch: the case lands where it never runs.
-	_override 'patch_org_plugins_path() {
-		sed -i -E "s/(default:return null)/\1;case\"linux\":return\"\/etc\/claude\/org-plugins\";/" \
+@test "classify: the VARS map on the wrong replace is MISAPPLY" {
+	# The real patch, but the -code.bin map lands before the AAVMF
+	# replace instead of after it: same bytes added, wrong shape.
+	cat > "$fake_repo/scripts/patches/zz-override.sh" <<-EOF
+	patch_cowork_firmware_probe() {
+		(source "$repo_root/scripts/patches/cowork-firmware-probe.sh" &&
+			_patch_cowork_firmware_list) || return
+		sed -i 's/\.replace("OVMF_CODE","OVMF_VARS")/&.replace("-code.bin","-vars.bin")/' \\
 			app.asar.contents/.vite/build/index.chunk-main.js
-	}'
-	_fuzz "$fake_repo" --variant identity --patch patch_org_plugins_path
+	}
+	EOF
+	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe
 	echo "$output"
-	[[ $(_result patch_org_plugins_path identity) == MISAPPLY ]]
+	[[ $(_result patch_cowork_firmware_probe identity) == MISAPPLY ]]
+}
+
+@test "classify: the array without the openSUSE path is MISAPPLY" {
+	# The #884 array only: the #998 openSUSE path is missing.
+	cat > "$fake_repo/scripts/patches/zz-override.sh" <<-EOF
+	patch_cowork_firmware_probe() {
+		(source "$repo_root/scripts/patches/cowork-firmware-probe.sh" &&
+			_patch_cowork_firmware_vars) || return
+		sed -i 's|"/usr/share/OVMF/OVMF_CODE.fd"\]|"/usr/share/OVMF/OVMF_CODE.fd","/usr/share/edk2/x64/OVMF_CODE.4m.fd","/usr/share/edk2/ovmf/OVMF_CODE.fd"]|' \\
+			app.asar.contents/.vite/build/index.chunk-main.js
+	}
+	EOF
+	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe
+	echo "$output"
+	[[ $(_result patch_cowork_firmware_probe identity) == MISAPPLY ]]
 }
 
 @test "classify: an edit outside the patch's own sites is MISAPPLY" {
@@ -212,9 +232,11 @@ _same() {
 			app.asar.contents/.vite/build/index.chunk-main.js
 	}
 	EOF
-	_fuzz "$fake_repo" --variant spaced --patch patch_cowork_firmware_probe
+	# identity, not spaced: since #998 the VARS anchor stops safely on
+	# the spaced bundle, so the real patch would never reach the sed.
+	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe
 	echo "$output"
-	[[ $(_result patch_cowork_firmware_probe spaced) == MISAPPLY ]]
+	[[ $(_result patch_cowork_firmware_probe identity) == MISAPPLY ]]
 	[[ $output == *'bytes outside the patch sites changed'* ]]
 }
 

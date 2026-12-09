@@ -124,48 +124,6 @@ PATCHES.patch_tray_icon_env_override = {
     },
 };
 
-// switch(process.platform){...;default:return null} gains
-// case"linux":return"/etc/claude/org-plugins"; before default.
-PATCHES.patch_org_plugins_path = {
-    script: 'org-plugins.sh',
-    sites: (src) => spans(src,
-        /[`"']org-plugins[`"']\)\s*;\s*default\s*:\s*return\s+null/, 300, 40),
-    oracle(vSrc, oSrc, vAst, oAst) {
-        const pick = (src, ast) => findAll(ast, (n) =>
-            n.type === 'SwitchStatement' &&
-            c(src, n.discriminant) === 'process.platform' &&
-            n.cases.some((k) => strVal(k.test) === 'darwin' &&
-                c(src, k).includes(
-                    '/Library/Application Support/Claude/org-plugins')));
-        const [sv, sv2] = pick(vSrc, vAst);
-        const [so, so2] = pick(oSrc, oAst);
-        if (!sv || sv2 || !so || so2) {
-            return [site('switch', 'error', 'expected exactly one ' +
-                'org-plugins platform switch in V and in O')];
-        }
-        const linux = so.cases.filter((k) => strVal(k.test) === 'linux');
-        if (linux.length === 0) {
-            return [site('switch', c(vSrc, sv) === c(oSrc, so) ? 'unpatched'
-                : 'wrong', 'no linux case', sv, so)];
-        }
-        const at = so.cases.indexOf(linux[0]);
-        const next = so.cases[at + 1];
-        const want = cs('case"linux":return"/etc/claude/org-plugins";');
-        if (linux.length > 1 || c(oSrc, linux[0]) !== want ||
-            !next || next.test !== null) {
-            return [site('switch', 'wrong', 'linux case is not exactly ' +
-                'case"linux":return"/etc/claude/org-plugins" right ' +
-                'before default', sv, so)];
-        }
-        const without = cs(oSrc.slice(so.start, linux[0].start) +
-            oSrc.slice(linux[0].end, so.end));
-        if (without !== c(vSrc, sv)) {
-            return [site('switch', 'wrong', 'other cases changed', sv, so)];
-        }
-        return [site('switch', 'ok', '', sv, so)];
-    },
-};
-
 // return A||(G?F(x,y.constants.X_OK):null) -> return A||F(x,y.constants.X_OK)
 PATCHES.patch_virtiofsd_probe = {
     script: 'virtiofsd-probe.sh',
@@ -215,17 +173,25 @@ PATCHES.patch_virtiofsd_probe = {
     },
 };
 
-// ["/usr/share/OVMF/OVMF_CODE_4M.fd","/usr/share/OVMF/OVMF_CODE.fd"]
-// gains the two edk2 paths at the end.
+// Two edits (#884, #998):
+//   array  ["/usr/share/OVMF/OVMF_CODE_4M.fd","/usr/share/OVMF/OVMF_CODE.fd"]
+//          gains the two edk2 paths and openSUSE's -4m-code.bin at the end
+//   vars   e.replace("OVMF_CODE","OVMF_VARS").replace("AAVMF_CODE",
+//          "AAVMF_VARS") gains .replace("-code.bin","-vars.bin")
 PATCHES.patch_cowork_firmware_probe = {
     script: 'cowork-firmware-probe.sh',
-    sites: (src) => spans(src,
-        /\[\s*[`"']\/usr\/share\/OVMF\/OVMF_CODE_4M\.fd[`"']/, 120, 120),
+    sites: (src) => [
+        ...spans(src,
+            /\[\s*[`"']\/usr\/share\/OVMF\/OVMF_CODE_4M\.fd[`"']/, 120, 120),
+        ...spans(src, /\.replace\(\s*[`"']OVMF_CODE[`"']/, 60, 120),
+    ],
     oracle(vSrc, oSrc, vAst, oAst) {
+        const out = [];
         const ovmf = ['/usr/share/OVMF/OVMF_CODE_4M.fd',
             '/usr/share/OVMF/OVMF_CODE.fd'];
-        const edk2 = ['/usr/share/edk2/x64/OVMF_CODE.4m.fd',
-            '/usr/share/edk2/ovmf/OVMF_CODE.fd'];
+        const extra = ['/usr/share/edk2/x64/OVMF_CODE.4m.fd',
+            '/usr/share/edk2/ovmf/OVMF_CODE.fd',
+            '/usr/share/qemu/ovmf-x86_64-4m-code.bin'];
         const pick = (ast) => findAll(ast, (n) =>
             n.type === 'ArrayExpression' && n.elements.length >= 2 &&
             strVal(n.elements[0]) === ovmf[0] &&
@@ -233,17 +199,49 @@ PATCHES.patch_cowork_firmware_probe = {
         const [av, av2] = pick(vAst);
         const [ao, ao2] = pick(oAst);
         if (!av || av2 || !ao || ao2 || av.elements.length !== 2) {
-            return [site('array', 'error', 'expected exactly one 2-entry ' +
-                'OVMF array in V and one in O')];
+            out.push(site('array', 'error', 'expected exactly one 2-entry ' +
+                'OVMF array in V and one in O'));
+        } else {
+            const vals = ao.elements.map(strVal);
+            if (vals.length === 2) {
+                out.push(site('array', 'unpatched', '', av, ao));
+            } else if (JSON.stringify(vals) !==
+                JSON.stringify([...ovmf, ...extra])) {
+                out.push(site('array', 'wrong', JSON.stringify(vals), av, ao));
+            } else {
+                out.push(site('array', 'ok', '', av, ao));
+            }
         }
-        const vals = ao.elements.map(strVal);
-        if (vals.length === 2) {
-            return [site('array', 'unpatched', '', av, ao)];
+
+        // x.replace(a,b) with string arguments a and b.
+        const isRep = (n, a, b) => isCall(n, 'replace', 2) &&
+            strVal(n.arguments[0]) === a && strVal(n.arguments[1]) === b;
+        const isChain = (n) => isRep(n, 'AAVMF_CODE', 'AAVMF_VARS') &&
+            isRep(unchain(callee(n).object), 'OVMF_CODE', 'OVMF_VARS');
+        const [cv, cv2] = findAll(vAst, isChain);
+        const [co, co2] = findAll(oAst, isChain);
+        if (!cv || cv2 || !co || co2) {
+            out.push(site('vars', 'error', 'expected exactly one ' +
+                'OVMF/AAVMF VARS replace chain in V and one in O'));
+            return out;
         }
-        if (JSON.stringify(vals) !== JSON.stringify([...ovmf, ...edk2])) {
-            return [site('array', 'wrong', JSON.stringify(vals), av, ao)];
+        const ext = findAll(oAst, (n) =>
+            isRep(n, '-code.bin', '-vars.bin') &&
+            unchain(callee(n).object).start === co.start &&
+            unchain(callee(n).object).end === co.end);
+        const anyCode = findAll(oAst, (n) =>
+            isCall(n, 'replace', 2) && strVal(n.arguments[0]) === '-code.bin');
+        if (ext.length === 0 && anyCode.length === 0) {
+            out.push(site('vars', c(vSrc, cv) === c(oSrc, co)
+                ? 'unpatched' : 'wrong', '', cv, co));
+        } else if (ext.length !== 1 || anyCode.length !== 1 ||
+            c(oSrc, co) !== c(vSrc, cv)) {
+            out.push(site('vars', 'wrong', '-code.bin replace is not ' +
+                'exactly one call right after the AAVMF replace', cv, co));
+        } else {
+            out.push(site('vars', 'ok', '', cv, ext[0]));
         }
-        return [site('array', 'ok', '', av, ao)];
+        return out;
     },
 };
 
