@@ -1067,12 +1067,25 @@ cleanup_stale_vm_bundle_images() {
 # miss. Rotation keeps $keep copies per file and only rotates on a
 # real change, so it neither churns nor evicts the pre-wipe copy on
 # every launch. Fail-safe: never blocks launch.
+#
+# Rotation needs cmp (diffutils) to tell "unchanged" from "changed".
+# The rpm declares it, deb gets it as Essential, but the AppImage
+# cannot declare it and minimal hosts (a stock Fedora container) lack
+# it. Without cmp every launch would look like a change and walk the
+# good copies off the end of the rotation, so skip rotation instead
+# and say so in launcher.log (#997).
 backup_user_config() {
 	local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/Claude"
 	local backup_dir
 	backup_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-desktop-debian"
 	backup_dir="$backup_dir/config-backups"
 	local keep=5
+
+	if ! _have_cmp; then
+		log_message 'Skipped config backup rotation: cmp not found' \
+			'(install diffutils) (#997)'
+		return 0
+	fi
 
 	mkdir -p "$backup_dir" 2>/dev/null || return 0
 
@@ -1111,6 +1124,30 @@ backup_user_config() {
 		cp -f "$src" "$newest" 2>/dev/null && \
 			log_message "Backed up $flat (keep $keep)"
 	done
+}
+
+# Whether cmp (diffutils) is on PATH. A function so the tests can
+# answer for a host without it.
+_have_cmp() {
+	command -v cmp >/dev/null 2>&1
+}
+
+# Whether text files $1 and $2 have the same content. Uses cmp when
+# present; otherwise compares in bash, which is exact for the small
+# NUL-free desktop entries it is used on except that trailing newlines
+# are ignored. A wrong "differs" only costs a redundant rewrite; the
+# fallback keeps that from happening, and its log line with it, on
+# every launch of a host without diffutils (#997).
+_same_text_file() {
+	if _have_cmp; then
+		cmp -s "$1" "$2"
+		return
+	fi
+	[[ -f $1 && -f $2 ]] || return 1
+	local a b
+	a=$(< "$1") || return 1
+	b=$(< "$2") || return 1
+	[[ $a == "$b" ]]
 }
 
 # Print $1 as a double-quoted desktop-entry Exec token, mirroring the
@@ -1328,7 +1365,7 @@ ensure_portal_app_id_entry() {
 		echo "$PORTAL_ENTRY_MARKER"
 	} > "$tmp" 2>/dev/null || { rm -f "$tmp"; return 0; }
 
-	if [[ $ours == true ]] && cmp -s "$tmp" "$entry"; then
+	if [[ $ours == true ]] && _same_text_file "$tmp" "$entry"; then
 		rm -f "$tmp"
 		return 0
 	fi
@@ -1417,7 +1454,7 @@ _heal_file_manager_entry() {
 		done < "$entry" > "$tmp"
 	} 2>/dev/null || { rm -f "$tmp" 2>/dev/null; return 1; }
 
-	if cmp -s "$tmp" "$entry"; then
+	if _same_text_file "$tmp" "$entry"; then
 		rm -f "$tmp"
 		return 1
 	fi
@@ -1462,6 +1499,8 @@ _ensure_file_manager_icon() {
 	[[ -n $src && -f $src ]] || return 0
 
 	if sys=$(_file_manager_system_icon); then
+		# A binary compare: without cmp (#997) this fails, which keeps
+		# the copy rather than risk deleting an icon that is not ours.
 		if cmp -s "$src" "$dest" && rm -f "$dest" 2>/dev/null; then
 			log_message "Removed file-manager icon $dest" \
 				"(system icon $sys)"

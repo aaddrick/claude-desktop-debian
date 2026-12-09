@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 ### Fixed
 
 - Builds against official 19.9903.0 work again. That release added a third parameter to the VM-image download function, so the `COWORK_VM_BACKEND=bwrap` patch's download anchor matched nothing and the deb, RPM and AppImage builds failed at the patch stage ([#1016](https://github.com/aaddrick/claude-desktop-debian/pull/1016))
+- The config backup rotation no longer rotates on every launch on hosts without `cmp`. The RPM now requires `diffutils`, which a stock Fedora container lacks; there seven launches of an unchanged config left five identical backups and walked the last good copy out of the rotation. Where `cmp` is still missing (the AppImage cannot declare a dependency), the launcher skips the rotation and logs `Skipped config backup rotation: cmp not found (install diffutils)` to `launcher.log`, and the portal app-id entry is compared in bash instead so it is not rewritten each launch ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
 
 ## [v3.3.23] — 2026-12-09
 

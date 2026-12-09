@@ -247,6 +247,11 @@ Provides:       claude-desktop = %{version}-%{release}
 # Disable automatic dependency scanning (we bundle everything)
 AutoReqProv:    no
 
+# The launcher's config backup rotation compares files with cmp. With
+# AutoReqProv off nothing pulls diffutils in, and stock Fedora
+# containers lack it (#997).
+Requires:       diffutils
+
 # Disable debug package generation
 %define debug_package %{nil}
 
