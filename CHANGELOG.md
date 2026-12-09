@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 ## [Unreleased]
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
+### Added
+
+- `tools/mutation-test.py` and an informational `Mutation` workflow: each script listed in `tools/mutation-targets.conf` gets small mutants (flipped comparisons and exit codes, swapped `&&`/`||`, negated conditions, deleted command lines, and the same in its embedded Node), and its BATS tests run against each one in a scratch copy; a mutant no test kills is listed as a survivor. Runs weekly, on demand, and on PRs that touch `scripts/` or `tests/` (changed targets only); no threshold, every measuring step is `continue-on-error` ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 
 ## [v3.3.24] — 2026-12-11
 
