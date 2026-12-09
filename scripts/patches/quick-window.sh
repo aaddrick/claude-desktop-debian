@@ -187,13 +187,23 @@ if (patchCount > 0) {
     console.log('  Quick entry show() calls already patched (' +
         alreadyCount + '/' + anchors.length + ')');
 } else {
-    console.log('  WARNING: No quick entry show() calls patched');
+    // Fail, don't warn: part 1 has already rewritten hide() by now, so
+    // a zero exit here ships the blur half alone and the retirement
+    // tripwire passes on part 1's bytes (#997).
+    console.error('  No quick entry show() calls patched');
+    process.exit(1);
 }
 QUICK_WINDOW_PATCH
 	then
 		echo 'Quick window patches applied'
 	else
-		echo 'WARNING: Quick window show patch failed' >&2
+		echo 'ERROR: Quick window show() patch failed. Part 1 (blur' \
+			'before hide) applies on its own, so shipping now would' \
+			'carry only half of the KDE quick-entry fix and the' \
+			'retirement tripwire would not notice (#997). Re-derive' \
+			'the show() site in scripts/patches/quick-window.sh against' \
+			'the new bundle, or retire the patch, before shipping.' >&2
+		return 1
 	fi
 	echo '##############################################################'
 }

@@ -133,6 +133,26 @@ QW_2_19675_SIBLING='c.webContents.setWindowOpenHandler((()=>({action:"deny"}))),
 	[[ "$(cat "$BUILD/index.chunk-sibling.js")" == "$QW_2_19675_SIBLING" ]]
 }
 
+# 18.35363.2 shipped bytes (index.chunk-2msQmYUI.js): the hide() site and
+# QUICK_ENTRY anchor still match, but the submit path no longer carries a
+# `<focusCheck>()||<win>.show()` call within reach of the log line.
+QW_18_35363='function y7(){return!_7||_7.isDestroyed()}function nKc(){y7()||_7.hide()}
+gpi(_7),to(_7.webContents,eo.QUICK_ENTRY),Ogt(_7),_7.setAlwaysOnTop(!0,"pop-up-menu"),_7.webContents
+H.info("[QuickEntry] Creating new chat with submit_quick_entry");let n=S7();if(!n)return NKc(void 0),!1;let r=TKc(n),i=Date.now()+QGc,a=!1,o=await jKc(t,i,"new chat");'
+
+@test "quick-window: a missing show() site fails instead of shipping half" {
+	# Part 1 rewrites hide() before part 2 looks for show(), so a zero
+	# exit here shipped the blur half alone and the retirement tripwire
+	# passed on part 1's bytes (#997). It must fail the build.
+	_chunk 'index.chunk-test.js' "$QW_18_35363"
+	run patch_quick_window
+	[[ $status -ne 0 ]]
+	[[ $output == *'ERROR: Quick window show() patch failed'* ]]
+	[[ $output != *'Quick window patches applied'* ]]
+	# The fixture is the half-patch case: part 1 did land.
+	grep -qF '_7.blur(),_7.hide()' "$BUILD/index.chunk-test.js"
+}
+
 @test "quick-window: a statement boundary breaks the QUICK_ENTRY anchor" {
 	# Near miss: the same pieces split by `;` must not match, or the
 	# gap would let QUICK_ENTRY anywhere earlier vouch for an unrelated
