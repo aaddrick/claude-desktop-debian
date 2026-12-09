@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 ## [Unreleased]
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
+### Added
+
+- `tools/anchor-fuzz.sh` and an informational `Anchor fuzz` workflow: it takes the real anchor regions of the official bundle, re-spells them in ways that keep their meaning (renamed minified names, other quote styles, whitespace, `(0,x.y)()` calls, optional chaining, reordered keys, a decoy copy in a comment), runs every active asar patch on each variant, and checks the result on the parsed AST. Each cell is a safe stop (`fail`/`noop`) or one that would ship (`PARTIAL`, `MISAPPLY`, `CORRUPT`). No npm dependencies; the fuzz step is `continue-on-error` and there is no threshold ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 
 ## [v3.3.24] — 2026-12-11
 
