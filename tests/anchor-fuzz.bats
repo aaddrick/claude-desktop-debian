@@ -255,15 +255,17 @@ _same() {
 }
 
 @test "classify: one site edited and the other skipped is PARTIAL" {
-	# quick-window's hide() half only: the tripwire sees changed bytes
-	# and lets it through, so only the oracle can catch this.
-	_override 'patch_quick_window() {
-		sed -i -E "s/\|\|PJ\.hide\(\)/||((process.env.XDG_CURRENT_DESKTOP||\"\").toLowerCase().includes(\"kde\")?(PJ.blur(),PJ.hide()):PJ.hide())/" \
+	# The firmware probe's array half only: the tripwire sees changed
+	# bytes and lets it through, so only the oracle can catch this.
+	_override 'patch_cowork_firmware_probe() {
+		(source "'"$repo_root"'/scripts/patches/cowork-firmware-probe.sh" &&
+			patch_cowork_firmware_probe) || return
+		sed -i "s/\.replace(\"-code\.bin\",\"-vars\.bin\")//" \
 			app.asar.contents/.vite/build/index.chunk-main.js
 	}'
-	_fuzz "$fake_repo" --variant identity --patch patch_quick_window
+	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe
 	echo "$output"
-	[[ $(_result patch_quick_window identity) == PARTIAL ]]
+	[[ $(_result patch_cowork_firmware_probe identity) == PARTIAL ]]
 }
 
 @test "classify: exit 0 with unparseable output is CORRUPT" {
@@ -297,13 +299,15 @@ _same() {
 }
 
 @test "--strict exits 2 on a dangerous result, 0 without it" {
-	_override 'patch_quick_window() {
-		sed -i -E "s/\|\|PJ\.hide\(\)/||((process.env.XDG_CURRENT_DESKTOP||\"\").toLowerCase().includes(\"kde\")?(PJ.blur(),PJ.hide()):PJ.hide())/" \
+	_override 'patch_cowork_firmware_probe() {
+		(source "'"$repo_root"'/scripts/patches/cowork-firmware-probe.sh" &&
+			patch_cowork_firmware_probe) || return
+		sed -i "s/\.replace(\"-code\.bin\",\"-vars\.bin\")//" \
 			app.asar.contents/.vite/build/index.chunk-main.js
 	}'
-	_fuzz "$fake_repo" --variant bool-words --patch patch_quick_window
+	_fuzz "$fake_repo" --variant rename --patch patch_cowork_firmware_probe
 	[[ $status -eq 0 ]]
-	_fuzz "$fake_repo" --variant bool-words --patch patch_quick_window --strict
+	_fuzz "$fake_repo" --variant rename --patch patch_cowork_firmware_probe --strict
 	[[ $status -eq 2 ]]
 }
 

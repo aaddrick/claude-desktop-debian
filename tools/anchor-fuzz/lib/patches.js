@@ -465,9 +465,11 @@ PATCHES.patch_terminal_da_reply = {
     },
 };
 
-// Two edits: every `||Q.hide()` on the quick window Q gets a KDE-gated
-// blur(); and the first `F()||W.show()` after the QuickEntry submit log
-// line gets a KDE-gated visibility check.
+// One edit: the `||Q.hide()` on the quick window Q gets a KDE-gated
+// blur(). The second half, a KDE-gated visibility check on the first
+// `F()||W.show()` after the QuickEntry submit log line, is retired:
+// from 18.35363.2 upstream shows the main window unconditionally on
+// send, so that site no longer exists (#997).
 PATCHES.patch_quick_window = {
     script: 'quick-window.sh',
     sites: (src) => {
@@ -482,12 +484,9 @@ PATCHES.patch_quick_window = {
             out.push(...spans(src, new RegExp(`\\|\\|\\s*${q}\\.hide\\(\\)`),
                 80, 20));
         }
-        out.push(...spans(src,
-            /\[QuickEntry\] Creating new chat with submit_quick_entry/,
-            40, 400));
         return out;
     },
-    needs: /submit_quick_entry/,
+    needs: /pop-up-menu/,
     oracle(vSrc, oSrc, vAst, oAst) {
         const out = [];
         const aot = findAll(vAst, (n) => isCall(n, 'setAlwaysOnTop', 2) &&
@@ -524,46 +523,6 @@ PATCHES.patch_quick_window = {
         } else {
             out.push(site('hide', 'wrong', `V has ${hv.length} ||${q}.hide();` +
                 ` O has ${hoBare.length} bare, ${hoGated.length} gated`));
-        }
-        const pickShow = (ast, from) => findAll(ast, (n) =>
-            n.type === 'LogicalExpression' && n.operator === '||' &&
-            isCall(unchain(n.right), 'show', 0) && n.start > from &&
-            n.start < from + 1500)[0];
-        // The first log string in CODE (not in a comment or a decoy
-        // copy): the patch searches from its first indexOf() hit.
-        const anchor = 'Creating new chat with submit_quick_entry';
-        const hits = (ast) => findAll(ast, (x) =>
-            (strVal(x) || '').includes(anchor)).map((x) => x.start);
-        // The site is the first F()||W.show() after a copy of the log
-        // line, whichever copy that is: if upstream puts a copy with no
-        // show() first, the patch (first indexOf() hit only) misses it.
-        const first = (ast) => hits(ast).map((h) => pickShow(ast, h))
-            .find(Boolean);
-        const sv = first(vAst);
-        const so = first(oAst);
-        // Later copies of the log line mark further submit paths the
-        // patch (first indexOf() only) never reaches: report them.
-        const later = hits(oAst).map((h) => pickShow(oAst, h))
-            .filter((n) => n && n !== so &&
-                unchain(n.left).type === 'CallExpression');
-        const laterNote = later.length ? `${later.length} later submit ` +
-            `path(s) after another copy of the log line left as ` +
-            later.map((n) => c(oSrc, n)).join(', ') : '';
-        if (!sv || !so || unchain(sv.left).type !== 'CallExpression') {
-            out.push(site('show', 'error',
-                'no F()||W.show() after the submit log line'));
-        } else if (c(vSrc, sv) === c(oSrc, so)) {
-            out.push(site('show', 'unpatched', '', sv, so));
-        } else {
-            const w = c(vSrc, callee(sv.right).object);
-            const ok = so.left.type === 'ConditionalExpression' &&
-                c(oSrc, so.left.test) === KDE &&
-                c(oSrc, so.left.consequent) ===
-                    cs(`!${w}||${w}.isDestroyed()?!1:${w}.isVisible()`) &&
-                c(oSrc, so.left.alternate) === c(vSrc, sv.left) &&
-                c(oSrc, so.right) === c(vSrc, sv.right);
-            out.push(site('show', ok ? 'ok' : 'wrong', ok ? laterNote
-                : c(oSrc, so).slice(0, 200), sv, so));
         }
         return out;
     },

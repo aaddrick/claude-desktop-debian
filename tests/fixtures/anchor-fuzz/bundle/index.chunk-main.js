@@ -8,5 +8,5 @@ function trayIcon(e,t,i,o){switch(e){case"png":return t||i()==="gnome"||o.should
 let PJ=null,ao=null;function po(){return!!ao&&ao.isFocused()}function Er(){}function zEr(){}
 function Yqw(){PJ=new Object,Er(PJ.webContents,Tr.QUICK_ENTRY),zEr(PJ),PJ.setAlwaysOnTop(!0,"pop-up-menu")}
 function JAa(){!PJ||PJ.isDestroyed()||PJ.hide()}
-function kAa(e){X.info("[QuickEntry] Creating new chat with submit_quick_entry"),Promise.resolve(e).then(()=>{po()||ao.show()})}
-function KAa(e){X.info("[QuickEntry] Creating new chat with submit_quick_entry"),Promise.resolve(e).then(()=>{po()||ao.show()})}
+function kAa(e){X.info("[QuickEntry] Creating new chat with submit_quick_entry"),Promise.resolve(e).then(()=>{ao.show(),ao.focus()})}
+function KAa(e){X.info("[QuickEntry] Creating new chat with submit_quick_entry"),Promise.resolve(e).then(()=>{ao.show(),ao.focus()})}
