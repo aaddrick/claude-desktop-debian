@@ -382,24 +382,15 @@ done
 unset _audit_patch_sh
 
 # Evidence a dry-run verdict cannot supply on its own. A no-op is only
-# `not-needed` if upstream's fix is really in the bytes (org-plugins'
-# sed can miss silently, which also reads as a no-op), and a change is
-# only `needed?` if that fix is absent (the tray flag still splices in
-# after upstream fixes the bug another way). $1 = patch, $2 = the
-# verdict so far. Prints text for the row; returns 1 when the evidence
-# contradicts the verdict, which turns it into `check`.
+# `not-needed` if upstream's fix is really in the bytes (a sed that
+# misses silently also reads as a no-op), and a change is only
+# `needed?` if that fix is absent (the tray flag still splices in after
+# upstream fixes the bug another way). $1 = patch, $2 = the verdict so
+# far. Prints text for the row; returns 1 when the evidence contradicts
+# the verdict, which turns it into `check`.
 _dry_run_hint() {
 	local patch_fn="$1" verdict="$2" q='[`"'"'"']' fixed
 	case "$patch_fn" in
-		patch_org_plugins_path)
-			# A linux case in the switch that returns the darwin
-			# org-plugins path, on either side of it.
-			local linux="case\\s*${q}linux${q}\\s*:"
-			local mac="Claude/org-plugins${q}"
-			fixed=$(( $(count "${linux}(?=[^}]{0,400}${mac})") \
-				+ $(count "${mac}[^}]{0,400}?${linux}") ))
-			echo "linux case in the org-plugins switch: $fixed"
-			;;
 		patch_tray_icon_env_override)
 			# The fix upstream would ship is a DE detector that knows
 			# Cinnamon (#604). A whole quoted literal ("cinnamon",

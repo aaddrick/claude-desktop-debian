@@ -311,8 +311,9 @@ Retirement tripwire: patch_org_plugins_path changed nothing in the official bund
 
 `_run_active_patches` in `app-asar.sh` digests `.vite/build/` before
 and after each patch and fails the build on a no-op. The patch's own
-log line is not evidence: `org-plugins.sh` prints `Added Linux
-org-plugins path` after a `sed` that may not have matched, and every
+log line is not evidence: the retired `org-plugins.sh` printed `Added
+Linux org-plugins path` after a `sed` that had not matched (the failure
+above is what tripped the 18.35363.2 tag build, #1002), and every
 idempotency guard in the suite keys on *our* injected bytes, so an
 upstream fix never reads as "already applied" — it reads as a quiet
 no-op, or as an anchor miss indistinguishable from a re-minify.
@@ -334,11 +335,12 @@ Its `patch_*` rows run every entry in `active_patches` on a throwaway
 copy of the bundle and map the result through the same `patch_retirement`
 kinds, so a new patch gets a row the day it is wired in. Hand-copied
 anchors in the audit drift: by 4.4212.0 its quick-window row read a
-sibling pop-up window and reported `check`. A `bytes` no-op reads
-`not-needed` only when upstream's fix is visibly in the bytes where a
-no-op is ambiguous (org-plugins' `sed` can miss silently; the tray flag
-splices in even after upstream teaches its detector about Cinnamon);
-otherwise it reads `check`.
+sibling pop-up window and reported `check`. For the tray patch the audit
+also looks for upstream's fix in the bytes: a no-op reads `not-needed`
+only when a quoted Cinnamon literal is present, and a change reads
+`needed?` only when it is absent (the flag still splices in after
+upstream teaches its detector about Cinnamon); otherwise either reads
+`check`.
 
 The harness's second pass (`tests/test-patch-stage.sh`) runs with
 `PATCH_STAGE_RERUN=1`, which inverts the check: over an already-patched
@@ -592,8 +594,9 @@ build. When a mutation on defensive code comes back green, ask what
 Once a patch resolves its own file, the anchor acquires a second job it
 never had as a patch-site anchor: it has to still match *after* the patch
 has run. Six of the first ten anchors written for #820 failed that.
-`org-plugins` resolves on the compound `` `org-plugins`);default:return
-null `` shape and then inserts a `case"linux"` between those two halves;
+`org-plugins` (since retired) resolved on the compound
+`` `org-plugins`);default:return null `` shape and then inserted a
+`case"linux"` between those two halves;
 `cowork-bwrap` A resolves on a function head it rewrites; the tray patch
 resolves on a ternary condition it replaces. Every one resolved fine on a
 clean tree and failed on a re-run — and failed *at resolution*, so the
@@ -609,7 +612,7 @@ usually *adjacent* to the patch site rather than at it:
 
 | patch | resolves on | why it survives |
 | --- | --- | --- |
-| `org-plugins` | `Application Support/Claude/org-plugins` | the darwin path; the insert lands elsewhere in the switch |
+| `org-plugins` (retired, #1002) | `Application Support/Claude/org-plugins` | the darwin path; the insert lands elsewhere in the switch |
 | `cowork-bwrap` A | `return process.platform,X()}` | the injected early-return goes in front of it, not through it |
 | `cowork-bwrap` B | the `-socket` literal | re-emitted verbatim in both branches of the swapped call |
 | tray | the two adjacent `TrayIconLinux*.png` literals | the condition is rewritten, the literals are re-emitted |
@@ -682,8 +685,8 @@ Four layers: build log, syntactic validity, asar markers, runtime.
    grep -E 'Active asar patches|WARNING:' build.log
    ```
 
-   A healthy build logs `Active asar patches: patch_quick_window
-   patch_org_plugins_path patch_virtiofsd_probe patch_cowork_bwrap`, a
+   A healthy build logs `Active asar patches:` followed by every entry
+   in `active_patches` (`patch_quick_window patch_virtiofsd_probe …`), a
    `Main-process JS: …/index.chunk-<hash>.js` line, and no `WARNING:`.
    (Historical example — a healthy 1.5354.0 build logged `Applied 12
    cowork patches`, and a lower count or any `WARNING:` in the cowork
