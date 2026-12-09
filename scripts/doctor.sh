@@ -1276,6 +1276,42 @@ _check_legacy_env() {
 	fi
 }
 
+# Org plugins left in the directory our retired org-plugins patch read.
+# Until v3.3.21 the patch pointed the app at /etc/claude/org-plugins;
+# upstream 18.35363.2 ships its own Linux path,
+# /etc/claude-desktop/org-plugins, and the patch is gone (#1002). Nothing
+# reads the old directory any more, so plugins left there disappear
+# without a message. Warn once, naming every entry that has no
+# counterpart of the same name in the new directory; silent otherwise.
+# Dotfiles are skipped, so a stray .DS_Store never warns.
+# _DOCTOR_ORG_PLUGINS_OLD / _DOCTOR_ORG_PLUGINS_NEW override the two
+# paths (tests).
+_doctor_check_legacy_org_plugins() {
+	local old="${_DOCTOR_ORG_PLUGINS_OLD:-/etc/claude/org-plugins}"
+	local new="${_DOCTOR_ORG_PLUGINS_NEW:-/etc/claude-desktop/org-plugins}"
+	local entry name
+	local -a stranded=()
+	for entry in "$old"/*; do
+		# An unmatched glob stays literal; a dangling symlink is
+		# still an entry someone put there.
+		[[ -e $entry || -L $entry ]] || continue
+		name=${entry##*/}
+		[[ -e $new/$name || -L $new/$name ]] || stranded+=("$name")
+	done
+	local count=${#stranded[@]}
+	((count > 0)) || return 0
+
+	local what='entries are'
+	((count == 1)) && what='entry is'
+	_warn "Org plugins: $count $what in $old, which the app" \
+		'no longer reads'
+	_info "Not in $new: ${stranded[*]}"
+	_info 'Since Claude Desktop 18.35363.2 the app reads' \
+		"$new instead."
+	_info "Fix: sudo mkdir -p $new && sudo cp -a $old/. $new/"
+	_info "     then remove $old once the plugins show up"
+}
+
 # Cowork isolation on the official client is KVM-only. Report whether
 # /dev/kvm is present and read-write. The device path is overridable via
 # _DOCTOR_KVM_DEV for tests (same internal-hook convention as
@@ -2018,6 +2054,9 @@ run_doctor() {
 
 	# -- Legacy 2.x env knobs (no longer honored post-rebase) --
 	_check_legacy_env
+
+	# -- Org plugins left in the pre-18.35363.2 directory (#1002) --
+	_doctor_check_legacy_org_plugins
 
 	# -- Electron binary --
 	_doctor_check_electron_binary "$electron_path"

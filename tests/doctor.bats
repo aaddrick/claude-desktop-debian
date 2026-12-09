@@ -37,6 +37,9 @@ setup() {
 	# Keep the host's installed deb/rpm entry out of the desktop check.
 	export _DOCTOR_DESKTOP_FILE="$TEST_TMP/no-desktop-file"
 	unset XDG_DATA_DIRS
+	# Keep the host's /etc org-plugins directories out of the check.
+	export _DOCTOR_ORG_PLUGINS_OLD="$TEST_TMP/etc/claude/org-plugins"
+	export _DOCTOR_ORG_PLUGINS_NEW="$TEST_TMP/etc/claude-desktop/org-plugins"
 	# Keep the host's /usr/libexec/qemu-kvm (EL) out of the QEMU check.
 	export _DOCTOR_QEMU_KVM="$TEST_TMP/no-qemu-kvm"
 
@@ -1247,6 +1250,103 @@ _make_appdir() {
 	[[ $output == *'[WARN]'* ]]
 	[[ $output == *'CLAUDE_QUIT_ON_CLOSE'* ]]
 	[[ $output == *'System Tray'* ]]
+}
+
+# =============================================================================
+# _doctor_check_legacy_org_plugins: plugins left in the directory the
+# retired org-plugins patch read (#1002)
+# =============================================================================
+
+@test "_doctor_check_legacy_org_plugins: silent when the old directory is absent" {
+	run _doctor_check_legacy_org_plugins
+	[[ $status -eq 0 ]]
+	[[ -z $output ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: silent when the old directory is empty" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD"
+	run _doctor_check_legacy_org_plugins
+	[[ $status -eq 0 ]]
+	[[ -z $output ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: warns for a plugin the new directory lacks" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD/acme-tools"
+	run _doctor_check_legacy_org_plugins
+	[[ $status -eq 0 ]]
+	[[ $output == *'[WARN]'*'Org plugins: 1 entry is in '"$_DOCTOR_ORG_PLUGINS_OLD"* ]]
+	[[ $output == *'no longer reads'* ]]
+	[[ $output == *"Not in $_DOCTOR_ORG_PLUGINS_NEW: acme-tools"* ]]
+	[[ $output == *"Fix: sudo mkdir -p $_DOCTOR_ORG_PLUGINS_NEW && sudo cp -a $_DOCTOR_ORG_PLUGINS_OLD/. $_DOCTOR_ORG_PLUGINS_NEW/"* ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: a warning is not a failure" {
+	# Asserted directly: `run` would discard a _doctor_failures change.
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD/acme-tools"
+	_doctor_check_legacy_org_plugins > /dev/null
+	[[ $_doctor_failures -eq 0 ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: names only the plugins that were not moved" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD/moved" \
+		"$_DOCTOR_ORG_PLUGINS_OLD/left-one" \
+		"$_DOCTOR_ORG_PLUGINS_OLD/left-two" \
+		"$_DOCTOR_ORG_PLUGINS_NEW/moved"
+	run _doctor_check_legacy_org_plugins
+	[[ $output == *'Org plugins: 2 entries are in '* ]]
+	[[ $output == *': left-one left-two'* ]]
+	[[ $output != *' moved'* ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: silent once every plugin is in the new directory" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD/acme-tools" \
+		"$_DOCTOR_ORG_PLUGINS_NEW/acme-tools" \
+		"$_DOCTOR_ORG_PLUGINS_NEW/only-in-new"
+	run _doctor_check_legacy_org_plugins
+	[[ $status -eq 0 ]]
+	[[ -z $output ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: a dangling symlink of the same name in the new directory counts as moved" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD/acme-tools" "$_DOCTOR_ORG_PLUGINS_NEW"
+	ln -s "$TEST_TMP/gone" "$_DOCTOR_ORG_PLUGINS_NEW/acme-tools"
+	run _doctor_check_legacy_org_plugins
+	[[ $status -eq 0 ]]
+	[[ -z $output ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: counts a plain file and a dangling symlink, skips dotfiles" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD"
+	: > "$_DOCTOR_ORG_PLUGINS_OLD/marketplace.json"
+	ln -s "$TEST_TMP/gone" "$_DOCTOR_ORG_PLUGINS_OLD/linked-plugin"
+	: > "$_DOCTOR_ORG_PLUGINS_OLD/.DS_Store"
+	run _doctor_check_legacy_org_plugins
+	[[ $output == *'Org plugins: 2 entries are in '* ]]
+	[[ $output == *'linked-plugin'* ]]
+	[[ $output == *'marketplace.json'* ]]
+	[[ $output != *'.DS_Store'* ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: only dotfiles left is silent" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD"
+	: > "$_DOCTOR_ORG_PLUGINS_OLD/.DS_Store"
+	run _doctor_check_legacy_org_plugins
+	[[ -z $output ]]
+}
+
+@test "_doctor_check_legacy_org_plugins: defaults to the two /etc paths" {
+	# The setup overrides keep the host's /etc out of every other
+	# test; this pins what a real run reads.
+	run declare -f _doctor_check_legacy_org_plugins
+	[[ $output == *'old="${_DOCTOR_ORG_PLUGINS_OLD:-/etc/claude/org-plugins}"'* ]]
+	[[ $output == *'new="${_DOCTOR_ORG_PLUGINS_NEW:-/etc/claude-desktop/org-plugins}"'* ]]
+}
+
+@test "run_doctor: runs the legacy org-plugins check" {
+	# Structural pin: run_doctor runs every host check, so it is not
+	# exercised end to end here.
+	run declare -f run_doctor
+	[[ $output == *'_doctor_check_legacy_org_plugins'* ]]
 }
 
 # =============================================================================

@@ -24,6 +24,7 @@ claude-desktop-unofficial --doctor
 | Display server | Wayland/X11 detection and the XWayland/native-Wayland mode in effect |
 | Input method | IBus/GTK immodule sanity (ibus-gtk3 installed, immodules cache fresh, XWayland-routes-IBus-through-XIM note) |
 | Legacy environment | Warns on 2.x variables no longer honored (`CLAUDE_TITLEBAR_STYLE`, `CLAUDE_MENU_BAR`, `CLAUDE_KEEP_AWAKE`); `CLAUDE_QUIT_ON_CLOSE` gets a pointer to its native replacement, Settings > General > System Tray |
+| Org plugins (old directory) | Warns when `/etc/claude/org-plugins` still holds plugins that `/etc/claude-desktop/org-plugins` lacks; the app stopped reading the old directory in v3.3.22 |
 | Electron binary | The official ELF at `/usr/lib/claude-desktop-unofficial/claude-desktop` exists and is executable |
 | Chrome sandbox | `/usr/lib/claude-desktop-unofficial/chrome-sandbox` has 4755/root |
 | User namespaces | AppArmor userns restriction and whether the `claude-desktop-unofficial` profile is loaded (Ubuntu 24.04+; run with `sudo` to confirm the kernel-loaded state) |
@@ -807,6 +808,25 @@ sudo dnf upgrade --refresh              # Fedora/RHEL
 AppImage users download the newest release, or let Gear Lever update it.
 
 `claude-desktop-unofficial --doctor` reports the same condition as `Version drift: official pool has X, this install packages Y`. If the doctor shows no drift after an upgrade and a restart and the banner is still there, open an issue with the doctor output.
+
+### MDM org plugins disappeared after upgrading to v3.3.22 ([#1002](https://github.com/aaddrick/claude-desktop-debian/issues/1002))
+
+The app reads org plugins from `/etc/claude-desktop/org-plugins`. Up to v3.3.21 this project patched in its own path, `/etc/claude/org-plugins`; Claude Desktop 18.35363.2 ships a Linux path of its own, so the patch was retired and nothing reads the old directory. `--doctor` names the plugins that were left behind:
+
+```
+[WARN] Org plugins: 1 entry is in /etc/claude/org-plugins, which the app no longer reads
+       Not in /etc/claude-desktop/org-plugins: acme-tools
+       Since Claude Desktop 18.35363.2 the app reads /etc/claude-desktop/org-plugins instead.
+       Fix: sudo mkdir -p /etc/claude-desktop/org-plugins && sudo cp -a /etc/claude/org-plugins/. /etc/claude-desktop/org-plugins/
+            then remove /etc/claude/org-plugins once the plugins show up
+```
+
+Copy them across, restart Claude Desktop, then remove the old directory once the plugins show up:
+
+```bash
+sudo mkdir -p /etc/claude-desktop/org-plugins
+sudo cp -a /etc/claude/org-plugins/. /etc/claude-desktop/org-plugins/
+```
 
 ### Authentication Errors (401)
 
