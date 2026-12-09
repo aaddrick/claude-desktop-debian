@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Added
+
+- `--doctor` warns when plugins are still in `/etc/claude/org-plugins`. v3.3.22 retired the org-plugins patch, so the app reads `/etc/claude-desktop/org-plugins` and plugins left in the old directory stopped loading without a message. The warning names each one the new directory lacks and prints the copy command; it is silent once they are moved
+
 ## [v3.3.22] — 2026-12-08
 
 ### Removed
