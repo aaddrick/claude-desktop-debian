@@ -296,6 +296,31 @@ _bundle_many_chunks() {
 	[[ $(_row) == *'mainView refs: 0'* ]]
 }
 
+# The org-plugins patch is retired (#1002): upstream ships its own linux
+# case since 18.35363.2. Its probe row stays as the record of that, and
+# reads needed? again if upstream ever drops the case.
+_org_switch() {
+	printf '%s' 'function v(){switch(process.platform){case"darwin":' \
+		'return"/Library/Application Support/Claude/org-plugins";' \
+		"$1" 'default:return null}}'
+}
+
+@test "verdict: upstream's linux org-plugins case reads not-needed" {
+	_chunk index.js "$(_org_switch \
+		'case"linux":return"/etc/claude-desktop/org-plugins";')"
+	_resolve_bundle > /dev/null || return 1
+	probe_org_plugins
+	[[ $(_row) == 'org-plugins.sh'*not-needed* ]]
+}
+
+@test "verdict: an org-plugins switch with no linux case reads needed?" {
+	_chunk index.js "$(_org_switch '')"
+	_resolve_bundle > /dev/null || return 1
+	probe_org_plugins
+	# Quoted, so `?` is literal and a not-needed row cannot match.
+	[[ $(_row) == 'org-plugins.sh'*'needed?'* ]]
+}
+
 # ---------------------------------------------------------------------
 # Sourceability
 # ---------------------------------------------------------------------
@@ -374,7 +399,7 @@ _dry_as() {
 @test "dry-run: a bytes patch that changes the bundle is needed?" {
 	_dry_fixture
 	_dry_as patch_demo 'bytes: demo' _stub_change
-	[[ $(_row) == patch_demo*needed?*'retires by: bytes: demo'* ]]
+	[[ $(_row) == patch_demo*'needed?'*'retires by: bytes: demo'* ]]
 }
 
 @test "dry-run: a bytes patch that changes nothing is not-needed" {
@@ -454,7 +479,7 @@ _dry_as() {
 	_dry_fixture 'const y=new Set(["nemo","cinnamon-settings"]);'
 	patch_tray_icon_env_override() { "$_dry_stub"; }
 	_dry_as patch_tray_icon_env_override 'bytes: demo' _stub_change
-	[[ $(_row) == *needed?*'cinnamon refs: 0'* ]]
+	[[ $(_row) == *'needed?'*'cinnamon refs: 0'* ]]
 }
 
 # The real virtiofsd patch, on the 1.26832.0+ resolver shape.
@@ -467,7 +492,7 @@ _virtiofsd_body() {
 @test "dry-run: the real virtiofsd patch reads needed? on the gated shape" {
 	_dry_fixture "$(_virtiofsd_body '(e?IT(TT,N.constants.X_OK):null)')"
 	dry_run_patch patch_virtiofsd_probe
-	[[ $(_row) == patch_virtiofsd_probe*needed?* ]]
+	[[ $(_row) == patch_virtiofsd_probe*'needed?'* ]]
 }
 
 @test "dry-run: the real virtiofsd patch reads not-needed once ungated" {
@@ -490,43 +515,13 @@ _virtiofsd_body() {
 			return 1
 		}
 	done
-}
-
-# The org-plugins patch is retired (#1002): upstream ships its own linux
-# case since 18.35363.2. Its probe row stays as the record of that, and
-# reads needed? again if upstream ever drops the case.
-_org_switch() {
-	printf '%s' 'function v(){switch(process.platform){case"darwin":' \
-		'return"/Library/Application Support/Claude/org-plugins";' \
-		"$1" 'default:return null}}'
-}
-
-@test "probe: upstream's linux org-plugins case reads not-needed" {
-	_dry_fixture "$(_org_switch \
-		'case"linux":return"/etc/claude-desktop/org-plugins";')"
-	probe_org_plugins
-	[[ $(_row) == 'org-plugins.sh'*not-needed* ]]
-}
-
-@test "probe: an org-plugins switch with no linux case reads needed?" {
-	_dry_fixture "$(_org_switch '')"
-	probe_org_plugins
-	# `?` is a glob wildcard, so rule out not-needed explicitly.
-	[[ $(_row) == 'org-plugins.sh'*'needed?'* ]]
-	[[ $(_row) != *not-needed* ]]
-}
-
-@test "probe: the full run keeps the org-plugins row" {
-	_dry_fixture "$(_org_switch '')"
-	app_dir="$BATS_TEST_TMPDIR"
-	main_view_js="$build_dir/mainView.js"
-	run_probes
+	# The retired org-plugins patch keeps its hand-written row (#1002).
 	[[ $(_row) == *'org-plugins.sh '* ]]
 }
 
-# A bytes no-op argues for deleting the patch, so the patches whose
-# no-op is ambiguous need upstream's fix in the bytes before the row
-# may read not-needed.
+# A bytes no-op argues for deleting the patch, and the tray patch's
+# no-op is ambiguous, so it needs upstream's fix in the bytes before the
+# row may read not-needed.
 @test "dry-run: a tray no-op without a Cinnamon literal is check" {
 	_dry_fixture
 	patch_tray_icon_env_override() { "$_dry_stub"; }

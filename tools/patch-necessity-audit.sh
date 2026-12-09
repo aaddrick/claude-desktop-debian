@@ -383,11 +383,11 @@ unset _audit_patch_sh
 
 # Evidence a dry-run verdict cannot supply on its own. A no-op is only
 # `not-needed` if upstream's fix is really in the bytes (a sed that
-# misses silently also reads as a no-op), and a change is
-# only `needed?` if that fix is absent (the tray flag still splices in
-# after upstream fixes the bug another way). $1 = patch, $2 = the
-# verdict so far. Prints text for the row; returns 1 when the evidence
-# contradicts the verdict, which turns it into `check`.
+# misses silently also reads as a no-op), and a change is only
+# `needed?` if that fix is absent (the tray flag still splices in after
+# upstream fixes the bug another way). $1 = patch, $2 = the verdict so
+# far. Prints text for the row; returns 1 when the evidence contradicts
+# the verdict, which turns it into `check`.
 _dry_run_hint() {
 	local patch_fn="$1" verdict="$2" q='[`"'"'"']' fixed
 	case "$patch_fn" in

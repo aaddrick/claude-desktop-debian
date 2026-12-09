@@ -49,7 +49,7 @@ CDL-ANT-0009 verification notebook (not committed — a working journal).
 | `cowork.sh` reroute + `cowork-vm-service.js` | **park** (3.1 track) | Official Cowork is coworkd (Go) + QEMU/KVM over a `SO_PEERCRED` Unix socket. A bwrap fallback now means impersonating that protocol — off the 3.0.0 critical path. 3.0.0 ships KVM-only with doctor guidance. |
 
 Patch-zero score: 11 delete (applied), 1 survivor active
-(`patch_quick_window`), 1 survivor retired since
+(`patch_quick_window`), 1 survivor since retired
 (`patch_org_plugins_path`, fixed upstream in 18.35363.2), 1 behavioral
 check, 1 parked subsystem. The #768 config-wipe recovery is launcher-side
 (`backup_user_config`), not an asar patch — `config.sh` stays parked
@@ -63,8 +63,8 @@ accreted Electron-runtime fixes and the remote UA gate are unverifiable from
 bytes), and **both cleared their live checks (FF-1 / WCO-1); the deletions
 are confirmed.** `quick-window.sh` moved survivor-candidate → verify (happy
 path confirmed, one KDE stale-focus edge open, QW-1) and stays active;
-`org-plugins.sh` firmed survivor-candidate → survivor (retired since:
-upstream shipped the linux case in 18.35363.2). These annotate
+`org-plugins.sh` firmed survivor-candidate → survivor (since retired:
+upstream shipped its own linux case in 18.35363.2). These annotate
 residual risk; they do not un-delete shipped code.
 
 ## Install-layout facts the rebase depends on
