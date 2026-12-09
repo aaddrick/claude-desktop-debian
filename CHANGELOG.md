@@ -8,12 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- Retired the `show()` half of the Quick Entry patch. It made KDE show the main window after a Quick Entry submit even when a stale focus check would skip it (#390). That focus-gated call has been gone since Claude Desktop 18.19841.1, so every release since then printed a WARNING and shipped only the `hide()` half. Claude Desktop 18.35363.2 and 18.57950.1 show the main window unconditionally on send, so the `show()` half has nothing left to fix. The `hide()` half (the KDE-gated `blur()`) stays, and now fails the build unless it finds exactly one `hide()` site instead of rewriting every match ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 ## [v3.3.24] — 2026-12-11
 
 ### Fixed
 
 - Builds against official 19.9903.0 work again. That release added a third parameter to the VM-image download function, so the `COWORK_VM_BACKEND=bwrap` patch's download anchor matched nothing and the deb, RPM and AppImage builds failed at the patch stage ([#1016](https://github.com/aaddrick/claude-desktop-debian/pull/1016))
-- The build now fails when the Quick Entry patch can rewrite the quick window's `hide()` call but not the main window's `show()` call. It used to print a WARNING and continue, so every release since Claude Desktop 18.19841.1 shipped only the `hide()` half of the KDE fix, and the retirement tripwire passed on that half's bytes ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
 
 ## [v3.3.23] — 2026-12-09
 
