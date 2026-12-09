@@ -492,45 +492,41 @@ _virtiofsd_body() {
 	done
 }
 
-# A bytes no-op argues for deleting the patch, so the patches whose
-# no-op is ambiguous need upstream's fix in the bytes before the row
-# may read not-needed.
+# The org-plugins patch is retired (#1002): upstream ships its own linux
+# case since 18.35363.2. Its probe row stays as the record of that, and
+# reads needed? again if upstream ever drops the case.
 _org_switch() {
 	printf '%s' 'function v(){switch(process.platform){case"darwin":' \
 		'return"/Library/Application Support/Claude/org-plugins";' \
 		"$1" 'default:return null}}'
 }
 
-@test "dry-run: an org-plugins no-op without a linux case is check" {
-	# org-plugins' sed can miss silently, which also reads as a no-op.
+@test "probe: upstream's linux org-plugins case reads not-needed" {
+	_dry_fixture "$(_org_switch \
+		'case"linux":return"/etc/claude-desktop/org-plugins";')"
+	probe_org_plugins
+	[[ $(_row) == 'org-plugins.sh'*not-needed* ]]
+}
+
+@test "probe: an org-plugins switch with no linux case reads needed?" {
 	_dry_fixture "$(_org_switch '')"
-	patch_org_plugins_path() { "$_dry_stub"; }
-	_dry_as patch_org_plugins_path 'bytes: demo' _stub_noop
-	[[ $(_row) == *check*'linux case in the org-plugins switch: 0'* ]]
+	probe_org_plugins
+	# `?` is a glob wildcard, so rule out not-needed explicitly.
+	[[ $(_row) == 'org-plugins.sh'*'needed?'* ]]
+	[[ $(_row) != *not-needed* ]]
 }
 
-@test "dry-run: an org-plugins no-op with upstream's linux case is fixed" {
-	_dry_fixture "$(_org_switch 'case"linux":return"/etc/x/org-plugins";')"
-	patch_org_plugins_path() { "$_dry_stub"; }
-	_dry_as patch_org_plugins_path 'bytes: demo' _stub_noop
-	[[ $(_row) == *not-needed*'switch: 1'* ]]
+@test "probe: the full run keeps the org-plugins row" {
+	_dry_fixture "$(_org_switch '')"
+	app_dir="$BATS_TEST_TMPDIR"
+	main_view_js="$build_dir/mainView.js"
+	run_probes
+	[[ $(_row) == *'org-plugins.sh '* ]]
 }
 
-@test "dry-run: a linux case ahead of darwin counts too" {
-	_dry_fixture 'switch(process.platform){case"linux":return"/x";' \
-		'case"darwin":return"/L/Claude/org-plugins";}'
-	patch_org_plugins_path() { "$_dry_stub"; }
-	_dry_as patch_org_plugins_path 'bytes: demo' _stub_change
-	[[ $(_row) == *check*'switch: 1'* ]]
-}
-
-@test "dry-run: a linux case in another switch is not the fix" {
-	_dry_fixture "$(_org_switch '')"'switch(p){case"linux":return"/y"}'
-	patch_org_plugins_path() { "$_dry_stub"; }
-	_dry_as patch_org_plugins_path 'bytes: demo' _stub_change
-	[[ $(_row) == *needed?*'switch: 0'* ]]
-}
-
+# A bytes no-op argues for deleting the patch, so the patches whose
+# no-op is ambiguous need upstream's fix in the bytes before the row
+# may read not-needed.
 @test "dry-run: a tray no-op without a Cinnamon literal is check" {
 	_dry_fixture
 	patch_tray_icon_env_override() { "$_dry_stub"; }

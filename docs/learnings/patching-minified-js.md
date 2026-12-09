@@ -311,8 +311,9 @@ Retirement tripwire: patch_org_plugins_path changed nothing in the official bund
 
 `_run_active_patches` in `app-asar.sh` digests `.vite/build/` before
 and after each patch and fails the build on a no-op. The patch's own
-log line is not evidence: `org-plugins.sh` prints `Added Linux
-org-plugins path` after a `sed` that may not have matched, and every
+log line is not evidence: the retired `org-plugins.sh` printed `Added
+Linux org-plugins path` after a `sed` that had not matched (the output
+above is the 18.35363.2 tag build, #1002), and every
 idempotency guard in the suite keys on *our* injected bytes, so an
 upstream fix never reads as "already applied" — it reads as a quiet
 no-op, or as an anchor miss indistinguishable from a re-minify.
@@ -336,8 +337,8 @@ kinds, so a new patch gets a row the day it is wired in. Hand-copied
 anchors in the audit drift: by 4.4212.0 its quick-window row read a
 sibling pop-up window and reported `check`. A `bytes` no-op reads
 `not-needed` only when upstream's fix is visibly in the bytes where a
-no-op is ambiguous (org-plugins' `sed` can miss silently; the tray flag
-splices in even after upstream teaches its detector about Cinnamon);
+no-op is ambiguous (the tray flag splices in even after upstream
+teaches its detector about Cinnamon);
 otherwise it reads `check`.
 
 The harness's second pass (`tests/test-patch-stage.sh`) runs with
@@ -682,8 +683,8 @@ Four layers: build log, syntactic validity, asar markers, runtime.
    grep -E 'Active asar patches|WARNING:' build.log
    ```
 
-   A healthy build logs `Active asar patches: patch_quick_window
-   patch_org_plugins_path patch_virtiofsd_probe patch_cowork_bwrap`, a
+   A healthy build logs `Active asar patches:` followed by every entry
+   in `active_patches` (`patch_quick_window patch_virtiofsd_probe …`), a
    `Main-process JS: …/index.chunk-<hash>.js` line, and no `WARNING:`.
    (Historical example — a healthy 1.5354.0 build logged `Applied 12
    cowork patches`, and a lower count or any `WARNING:` in the cowork
