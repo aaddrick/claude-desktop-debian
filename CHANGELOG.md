@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 ## [Unreleased]
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
+### Added
+
+- Changed-lines coverage in the `Coverage` workflow: on pull requests, `tools/coverage-diff.py` intersects the PR's diff with the kcov and c8 reports and lists the added or changed executable lines that no test runs, as a job-summary table, up to 10 `::notice` annotations on the Files tab, and `changed-lines.json` in the coverage artifact. Informational like the rest of the workflow: no threshold, the step is `continue-on-error`, and nothing comments on the PR ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 
 ## [v3.3.24] — 2026-12-11
 
