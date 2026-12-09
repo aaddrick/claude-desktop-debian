@@ -1281,9 +1281,9 @@ _check_legacy_env() {
 # upstream 18.35363.2 ships its own Linux path,
 # /etc/claude-desktop/org-plugins, and the patch is gone (#1002). Nothing
 # reads the old directory any more, so plugins left there disappear
-# without a message. Warn for each entry that has no counterpart of the
-# same name in the new directory; silent otherwise. Dotfiles are skipped,
-# so a stray .DS_Store never warns.
+# without a message. Warn once, naming every entry that has no
+# counterpart of the same name in the new directory; silent otherwise.
+# Dotfiles are skipped, so a stray .DS_Store never warns.
 # _DOCTOR_ORG_PLUGINS_OLD / _DOCTOR_ORG_PLUGINS_NEW override the two
 # paths (tests).
 _doctor_check_legacy_org_plugins() {
@@ -1298,11 +1298,12 @@ _doctor_check_legacy_org_plugins() {
 		name=${entry##*/}
 		[[ -e $new/$name || -L $new/$name ]] || stranded+=("$name")
 	done
-	((${#stranded[@]} > 0)) || return 0
+	local count=${#stranded[@]}
+	((count > 0)) || return 0
 
 	local what='entries are'
-	((${#stranded[@]} == 1)) && what='entry is'
-	_warn "Org plugins: ${#stranded[@]} $what in $old, which the app" \
+	((count == 1)) && what='entry is'
+	_warn "Org plugins: $count $what in $old, which the app" \
 		'no longer reads'
 	_info "Not in $new: ${stranded[*]}"
 	_info 'Since Claude Desktop 18.35363.2 the app reads' \

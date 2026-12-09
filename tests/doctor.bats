@@ -1307,6 +1307,14 @@ _make_appdir() {
 	[[ -z $output ]]
 }
 
+@test "_doctor_check_legacy_org_plugins: a dangling symlink of the same name in the new directory counts as moved" {
+	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD/acme-tools" "$_DOCTOR_ORG_PLUGINS_NEW"
+	ln -s "$TEST_TMP/gone" "$_DOCTOR_ORG_PLUGINS_NEW/acme-tools"
+	run _doctor_check_legacy_org_plugins
+	[[ $status -eq 0 ]]
+	[[ -z $output ]]
+}
+
 @test "_doctor_check_legacy_org_plugins: counts a plain file and a dangling symlink, skips dotfiles" {
 	mkdir -p "$_DOCTOR_ORG_PLUGINS_OLD"
 	: > "$_DOCTOR_ORG_PLUGINS_OLD/marketplace.json"
@@ -1338,7 +1346,7 @@ _make_appdir() {
 	# Structural pin: run_doctor runs every host check, so it is not
 	# exercised end to end here.
 	run declare -f run_doctor
-	[[ $output == *$'\n'*'_doctor_check_legacy_org_plugins'* ]]
+	[[ $output == *'_doctor_check_legacy_org_plugins'* ]]
 }
 
 # =============================================================================

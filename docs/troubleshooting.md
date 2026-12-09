@@ -816,6 +816,9 @@ The app reads org plugins from `/etc/claude-desktop/org-plugins`. Up to v3.3.21 
 ```
 [WARN] Org plugins: 1 entry is in /etc/claude/org-plugins, which the app no longer reads
        Not in /etc/claude-desktop/org-plugins: acme-tools
+       Since Claude Desktop 18.35363.2 the app reads /etc/claude-desktop/org-plugins instead.
+       Fix: sudo mkdir -p /etc/claude-desktop/org-plugins && sudo cp -a /etc/claude/org-plugins/. /etc/claude-desktop/org-plugins/
+            then remove /etc/claude/org-plugins once the plugins show up
 ```
 
 Copy them across, restart Claude Desktop, then remove the old directory once the plugins show up:
