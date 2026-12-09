@@ -31,6 +31,13 @@ SHIM
 	: > "$log_file"
 
 	unset CLAUDE_DISABLE_GPU
+	# The launcher's other CLAUDE_* knobs (#997): an exported one in
+	# the developer's shell would otherwise change the argv under test.
+	unset CLAUDE_USE_WAYLAND
+	unset CLAUDE_FORCE_SANDBOX
+	unset CLAUDE_PASSWORD_STORE
+	unset CLAUDE_GTK_IM_MODULE
+	unset CLAUDE_TRAY_USE_DARK_ICON
 	unset XRDP_SESSION
 	unset XDG_SESSION_ID
 	unset MOCK_LOGINCTL_TYPE
