@@ -63,22 +63,27 @@ patch_quick_window() {
 	local de_check='(process.env.XDG_CURRENT_DESKTOP||"")'
 	de_check+='.toLowerCase().includes("kde")'
 	local hide_re="\\|\\|\\s*${quick_var_re}\\.hide\\(\\)"
-	if grep -qF "${quick_var}.blur(),${quick_var}.hide()" "$index_js"; then
+	# Exactly one site, patched or not. A second match (a copy of the
+	# helper elsewhere in the chunk, or the same bytes inside a comment)
+	# leaves no way to tell which one is the quick window's, so stop
+	# instead of letting sed pick. Through 18.35363.2 the rewrite was
+	# global and edited every copy. Counting the patched form too means a
+	# re-run on a bundle with one patched and one unpatched site fails
+	# instead of reporting "already patched".
+	local patched_re="(?<![\\w\$])${quick_var_re}\\.blur\\(\\),"
+	patched_re+="${quick_var_re}\\.hide\\(\\)"
+	local hide_count patched_count
+	hide_count=$(grep -oP "$hide_re" "$index_js" | wc -l)
+	patched_count=$(grep -oP "$patched_re" "$index_js" | wc -l)
+	if ((hide_count == 0 && patched_count == 1)); then
 		echo '  Quick window blur already patched'
 		echo '##############################################################'
 		return 0
 	fi
-
-	# Exactly one hide() site. A second match (a copy of the helper
-	# elsewhere in the chunk, or the same bytes inside a comment) leaves
-	# no way to tell which one is the quick window's, so stop instead of
-	# letting sed pick. Through 18.35363.2 the rewrite was global and
-	# edited every copy.
-	local hide_count
-	hide_count=$(grep -oP "$hide_re" "$index_js" | wc -l)
-	if ((hide_count != 1)); then
+	if ((hide_count != 1 || patched_count != 0)); then
 		echo "ERROR: expected exactly 1 quick window hide() site" \
-			"(${quick_var}), found $hide_count — re-derive the anchor in" \
+			"(${quick_var}), found $hide_count unpatched and" \
+			"$patched_count patched — re-derive the anchor in" \
 			'scripts/patches/quick-window.sh before shipping.' >&2
 		return 1
 	fi

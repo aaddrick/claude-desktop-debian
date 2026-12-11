@@ -191,6 +191,57 @@ function Mnl(e){ED(),e.show(),e.focus()}'
 	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$fixture" ]]
 }
 
+
+@test "quick-window: a \$ in the window variable is matched literally" {
+	# Minified names may contain $; the escaped name must still match
+	# exactly one site and leave a look-alike name (a$bc) alone.
+	local fixture='function c7(){return!a$b||a$b.isDestroyed()}function wnl(){c7()||a$b.hide()}
+Xa(a$b.webContents,Ja.QUICK_ENTRY),a$b.setAlwaysOnTop(!0,"pop-up-menu"),a$b.webContents
+function z(){q()||a$bc.hide()}'
+	_chunk 'index.chunk-test.js' "$fixture"
+	run patch_quick_window
+	[[ $status -eq 0 ]]
+	[[ $output == *'Found quick window variable: a$b'* ]]
+	grep -qF 'c7()||((process.env.XDG_CURRENT_DESKTOP||"").toLowerCase().includes("kde")?(a$b.blur(),a$b.hide()):a$b.hide())' \
+		"$BUILD/index.chunk-test.js"
+	grep -qF 'q()||a$bc.hide()' "$BUILD/index.chunk-test.js"
+}
+
+@test "quick-window: whitespace after || is still one site" {
+	local fixture="${QW_18_57950/c7()||o7.hide()/c7()|| 	o7.hide()}"
+	_chunk 'index.chunk-test.js' "$fixture"
+	run patch_quick_window
+	[[ $status -eq 0 ]]
+	grep -qF 'c7()||((process.env.XDG_CURRENT_DESKTOP||"").toLowerCase().includes("kde")?(o7.blur(),o7.hide()):o7.hide())' \
+		"$BUILD/index.chunk-test.js"
+}
+
+@test "quick-window: one patched and one unpatched site fails" {
+	# A re-run must not call a half-patched chunk "already patched":
+	# the unpatched copy would ship without the KDE blur.
+	_chunk 'index.chunk-test.js' "$QW_18_57950"
+	patch_quick_window
+	printf '%s\n' 'function x(){c7()||o7.hide()}' \
+		>> "$BUILD/index.chunk-test.js"
+	local before; before="$(cat "$BUILD/index.chunk-test.js")"
+	run patch_quick_window
+	[[ $status -ne 0 ]]
+	[[ $output != *'already patched'* ]]
+	[[ $output == *'found 1 unpatched and 1 patched'* ]]
+	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$before" ]]
+}
+
+@test "quick-window: a longer name ending in the variable is not taken as patched" {
+	# Ao7.blur(),o7.hide() elsewhere must not satisfy the re-run check
+	# for o7.
+	local fixture="$QW_18_57950
+function y(){Ao7.blur(),o7.hide()}"
+	_chunk 'index.chunk-test.js' "$fixture"
+	run patch_quick_window
+	[[ $status -eq 0 ]]
+	[[ $output != *'already patched'* ]]
+	grep -qF '(o7.blur(),o7.hide()):o7.hide())' "$BUILD/index.chunk-test.js"
+}
 @test "quick-window: a statement boundary breaks the QUICK_ENTRY anchor" {
 	# Near miss: the same pieces split by `;` must not match, or the
 	# gap would let QUICK_ENTRY anywhere earlier vouch for an unrelated
