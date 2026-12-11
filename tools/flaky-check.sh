@@ -233,6 +233,7 @@ _flaky_run() {
 			;;
 		isolate)
 			_flaky_isolate "$run" "${files[@]}"
+			_flaky_require_rows "$run"
 			return
 			;;
 		tz-east) env_cmd+=(TZ=Pacific/Kiritimati) ;;
@@ -280,6 +281,20 @@ _flaky_run() {
 			--formatter junit "${files[@]}" > "$xml" 2> "$log"
 	) || true
 	flaky_parse_junit < "$xml" > "$out/$run.tsv"
+	_flaky_require_rows "$run"
+}
+
+# A run whose bats produced no JUnit rows (it died, or never started
+# under the condition) must not vanish from the comparison: with its
+# empty TSV dropped, the report would say nothing changed. Record it
+# as skipped, with the log to read.
+_flaky_require_rows() {
+	local run=$1
+	[[ -s $out/$run.tsv ]] && return 0
+	rm -f "$out/$run.tsv"
+	echo "no results from $run (bats wrote no JUnit rows); see logs/$run.log" \
+		>> "$out/skipped"
+	return 2  # like a skipped condition: the other runs still count
 }
 
 # $1 = a test name as JUnit escapes it. Prints an anchored ERE that matches
@@ -452,6 +467,15 @@ main() {
 	repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 	while (($#)); do
+		case $1 in
+			--conditions | --runs | --seed | --jobs | --container \
+				| --package | --out | --prefix)
+				if (($# < 2)); then
+					echo "$1 needs a value" >&2
+					return 1
+				fi
+				;;
+		esac
 		case $1 in
 			--conditions) conditions=$2; shift 2 ;;
 			--runs) runs=$2; shift 2 ;;
