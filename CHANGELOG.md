@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 ### Fixed
 
 - The unit tests no longer fail when the developer's shell exports one of the launcher's own `CLAUDE_*` settings. With `CLAUDE_DISABLE_GPU=1` exported, seven launcher tests failed (XRDP detection, the minimal-argv default and `log_session_env`) because their `setup()` cleared the display variables but not the launcher's own settings. The launcher and doctor test files now clear every user-facing `CLAUDE_*` setting the scripts read, so a run depends only on the test's own fixtures ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+- Retired the `show()` half of the Quick Entry patch. It made KDE show the main window after a Quick Entry submit even when a stale focus check would skip it (#390). That focus-gated call has been gone since Claude Desktop 18.19841.1, so every release since then printed a WARNING and shipped only the `hide()` half. Claude Desktop 18.35363.2 and 18.57950.1 show the main window unconditionally on send, so the `show()` half has nothing left to fix. The `hide()` half (the KDE-gated `blur()`) stays, and now fails the build unless it finds exactly one `hide()` site instead of rewriting every match ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
 
 ## [v3.3.24] — 2026-12-11
 

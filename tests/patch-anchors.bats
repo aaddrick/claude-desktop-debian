@@ -60,7 +60,6 @@ n.o.info(`[QuickEntry] Creating new chat with submit_quick_entry`);i.s()||i.f.sh
 	[[ $status -eq 0 ]]
 	[[ $output == *'Found quick window variable: er'* ]]
 	grep -qF 'er.blur(),er.hide()' "$BUILD/index.chunk-test.js"
-	grep -qF 'n1())||exports.mainWindow.show()' "$BUILD/index.chunk-test.js"
 }
 
 @test "quick-window: applies to the 1.26832.0 backticked shape" {
@@ -72,15 +71,16 @@ n.o.info(`[QuickEntry] Creating new chat with submit_quick_entry`);i.s()||i.f.sh
 	grep -qF 'R.blur(),R.hide()' "$BUILD/index.chunk-test.js"
 }
 
-@test "quick-window: captures a module-binding focus check (i.s)" {
-	# 1.26832.0 moved the focus/visibility pair into a shared module, so
-	# the call site sees `i.s()`, not a bare identifier. A capture
-	# restricted to [\w$]+ silently fails to rewrite the show() call.
+@test "quick-window: leaves the submit path's show() call alone" {
+	# The show() half is retired (#997): upstream shows the main window
+	# unconditionally on send from 18.35363.2, so nothing on the submit
+	# path is rewritten any more, even on a bundle that still has the
+	# old focus-gated call.
 	_chunk 'index.chunk-test.js' "$QW_NEW"
 	patch_quick_window
-	grep -qF 'i.s())||i.f.show()' "$BUILD/index.chunk-test.js"
-	# The KDE branch must test visibility on the captured handle.
-	grep -qF 'i.f.isVisible()' "$BUILD/index.chunk-test.js"
+	grep -qF 'i.s()||i.f.show()' "$BUILD/index.chunk-test.js"
+	run grep -qF 'isVisible()' "$BUILD/index.chunk-test.js"
+	[[ $status -ne 0 ]]
 }
 
 @test "quick-window: re-run is a no-op and warns about nothing" {
@@ -129,8 +129,66 @@ QW_2_19675_SIBLING='c.webContents.setWindowOpenHandler((()=>({action:"deny"}))),
 	[[ $status -eq 0 ]]
 	[[ $output == *'Found quick window variable: mY'* ]]
 	grep -qF 'mY.blur(),mY.hide()' "$BUILD/index.chunk-real.js"
-	grep -qF 'Io())||Eo.show()' "$BUILD/index.chunk-real.js"
 	[[ "$(cat "$BUILD/index.chunk-sibling.js")" == "$QW_2_19675_SIBLING" ]]
+}
+
+# 18.35363.2 shipped bytes (index.chunk-2msQmYUI.js): the hide() site and
+# QUICK_ENTRY anchor still match, and the submit path no longer carries a
+# `<focusCheck>()||<win>.show()` call; the main window is shown
+# unconditionally through showMainWindowForSend instead.
+QW_18_35363='function y7(){return!_7||_7.isDestroyed()}function nKc(){y7()||_7.hide()}
+gpi(_7),to(_7.webContents,eo.QUICK_ENTRY),Ogt(_7),_7.setAlwaysOnTop(!0,"pop-up-menu"),_7.webContents
+H.info("[QuickEntry] Creating new chat with submit_quick_entry");let n=S7();if(!n)return NKc(void 0),!1;let r=TKc(n),i=Date.now()+QGc,a=!1,o=await jKc(t,i,"new chat");
+function lKc(e){nB(),e.show(),e.focus()}'
+
+# 18.57950.1 shipped bytes (index.chunk-BieBw9Nq.js): quick var `o7`.
+QW_18_57950='function c7(){return!o7||o7.isDestroyed()}function wnl(){c7()||o7.hide()}
+Grr(o7),Xa(o7.webContents,Ja.QUICK_ENTRY),tyt(o7),o7.setAlwaysOnTop(!0,"pop-up-menu"),o7.webContents
+function Mnl(e){ED(),e.show(),e.focus()}'
+
+@test "quick-window: applies to 18.35363.2, which has no show() site" {
+	# With the show() half it fails closed here (#997); retired, the
+	# blur half is the whole patch and applies cleanly.
+	_chunk 'index.chunk-test.js' "$QW_18_35363"
+	run patch_quick_window
+	[[ $status -eq 0 ]]
+	[[ $output == *'Quick window patch applied'* ]]
+	[[ $output != *'WARNING'* ]]
+	grep -qF '_7.blur(),_7.hide()' "$BUILD/index.chunk-test.js"
+	grep -qF 'nB(),e.show(),e.focus()' "$BUILD/index.chunk-test.js"
+}
+
+@test "quick-window: applies to the 18.57950.1 shape" {
+	_chunk 'index.chunk-test.js' "$QW_18_57950"
+	run patch_quick_window
+	[[ $status -eq 0 ]]
+	[[ $output == *'Found quick window variable: o7'* ]]
+	grep -qF 'c7()||((process.env.XDG_CURRENT_DESKTOP||"").toLowerCase().includes("kde")?(o7.blur(),o7.hide()):o7.hide())' \
+		"$BUILD/index.chunk-test.js"
+}
+
+@test "quick-window: a second hide() site fails and edits nothing" {
+	# The anchor-fuzz decoy-comment variant: the same helper bytes again
+	# inside a comment. The global rewrite edited both; now the patch
+	# must refuse to choose and leave the chunk as it was.
+	local fixture="$QW_18_57950
+/* c7()||o7.hide() */"
+	_chunk 'index.chunk-test.js' "$fixture"
+	run patch_quick_window
+	[[ $status -ne 0 ]]
+	[[ $output == *'expected exactly 1 quick window hide() site'*'found 2'* ]]
+	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$fixture" ]]
+}
+
+@test "quick-window: a missing hide() site fails" {
+	# Without the rewrite there is nothing left of the patch; failing
+	# here names the site instead of leaving it to the tripwire.
+	local fixture='Ja.QUICK_ENTRY),o7.setAlwaysOnTop(!0,"pop-up-menu"),o7.webContents'
+	_chunk 'index.chunk-test.js' "$fixture"
+	run patch_quick_window
+	[[ $status -ne 0 ]]
+	[[ $output == *'found 0'* ]]
+	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$fixture" ]]
 }
 
 @test "quick-window: a statement boundary breaks the QUICK_ENTRY anchor" {
