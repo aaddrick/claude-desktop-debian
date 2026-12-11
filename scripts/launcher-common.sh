@@ -1506,9 +1506,10 @@ _ensure_file_manager_icon() {
 	[[ -n $src && -f $src ]] || return 0
 
 	if sys=$(_file_manager_system_icon); then
-		# A binary compare: without cmp (#997) this fails, which keeps
+		# A binary compare: without cmp (#997) it is skipped, which keeps
 		# the copy rather than risk deleting an icon that is not ours.
-		if cmp -s "$src" "$dest" && rm -f "$dest" 2>/dev/null; then
+		if _have_cmp && cmp -s "$src" "$dest" \
+			&& rm -f "$dest" 2>/dev/null; then
 			log_message "Removed file-manager icon $dest" \
 				"(system icon $sys)"
 		fi

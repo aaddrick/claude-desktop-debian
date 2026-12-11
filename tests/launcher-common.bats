@@ -2937,6 +2937,23 @@ _fm_setup() {
 	[[ ! -e $(_fm_icon) ]]
 }
 
+@test "heal_file_manager_entries: without cmp - keeps its icon, quietly" {
+	_fm_setup
+	_write_fm_menu "$FM_MOUNT"
+	heal_file_manager_entries '' "$TEST_TMP/icon.png"
+	[[ -e $(_fm_icon) ]]
+	mkdir -p "$XDG_DATA_DIRS/icons/hicolor/48x48/apps"
+	: > "$XDG_DATA_DIRS/icons/hicolor/48x48/apps/claude-desktop.png"
+	local saved_path=$PATH
+	_path_without_cmp
+	run _ensure_file_manager_icon "$TEST_TMP/icon.png"
+	PATH=$saved_path
+	[[ $status -eq 0 ]]
+	# Was: "cmp: command not found" on the launcher's stderr every launch.
+	[[ -z $output ]]
+	[[ -e $(_fm_icon) ]]
+}
+
 @test "heal_file_manager_entries: keeps a user's own icon of that name" {
 	_fm_setup
 	mkdir -p "$(dirname "$(_fm_icon)")"
