@@ -4055,6 +4055,18 @@ EOF
 @test "setup_tray_icon_env: non-cinnamon desktop is a no-op" {
 	unset CLAUDE_TRAY_USE_DARK_ICON
 	export XDG_CURRENT_DESKTOP=KDE
+	# A gsettings that would answer "dark": only the desktop check can
+	# keep the variable unset (without the stub, a missing gsettings
+	# hid a dropped check).
+	mkdir -p "$TEST_TMP/bin"
+	cat > "$TEST_TMP/bin/gsettings" << EOF
+#!/usr/bin/env bash
+touch "$TEST_TMP/gsettings-called"
+printf "'Mint-Y-Dark'\n"
+EOF
+	chmod +x "$TEST_TMP/bin/gsettings"
+	PATH="$TEST_TMP/bin:$PATH"
 	setup_tray_icon_env
 	[[ -z ${CLAUDE_TRAY_USE_DARK_ICON:-} ]]
+	[[ ! -e $TEST_TMP/gsettings-called ]]
 }
