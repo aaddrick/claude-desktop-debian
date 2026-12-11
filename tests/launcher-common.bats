@@ -2509,7 +2509,7 @@ _path_without_cmp() {
 	PATH="$dir"
 }
 
-@test "backup_user_config: without cmp - skips rotation and logs it" {
+@test "backup_user_config: without cmp - unchanged config backs up once, a changed one rotates" {
 	_write_user_config '{"mcpServers":{}}'
 	setup_logging
 	local saved_path=$PATH
@@ -2521,16 +2521,18 @@ _path_without_cmp() {
 	for i in {1..3}; do
 		backup_user_config
 	done
+	# Rotating without a compare would treat every launch as a change
+	# and push the last good copy out after five starts (#997).
+	[[ -f "$(_backup_slot claude_desktop_config.json 1)" ]]
+	[[ ! -e "$(_backup_slot claude_desktop_config.json 2)" ]]
+
+	_write_user_config '{"mcpServers":{"x":{}}}'
+	backup_user_config
 	PATH=$saved_path
 
-	# Rotating without a compare would treat every launch as a change
-	# and push the last good copy out after five starts.
-	[[ ! -e "$(_backup_slot claude_desktop_config.json 1)" ]]
-	[[ $(grep -c 'Skipped config backup rotation: cmp not found' \
-		"$log_file") -eq 3 ]]
-	grep -q 'install diffutils' "$log_file"
-	run grep -q 'Backed up' "$log_file"
-	[[ $status -ne 0 ]]
+	[[ $(_backup_body claude_desktop_config.json 1) == '{"mcpServers":{"x":{}}}' ]]
+	[[ $(_backup_body claude_desktop_config.json 2) == '{"mcpServers":{}}' ]]
+	[[ $(grep -c 'Backed up' "$log_file") -eq 2 ]]
 }
 
 @test "backup_user_config: with cmp - unchanged config still backs up once" {
@@ -2546,8 +2548,13 @@ _path_without_cmp() {
 	[[ -f "$(_backup_slot claude_desktop_config.json 1)" ]]
 	[[ ! -e "$(_backup_slot claude_desktop_config.json 2)" ]]
 	[[ $(grep -c 'Backed up' "$log_file") -eq 1 ]]
-	run grep -q 'Skipped config backup rotation' "$log_file"
-	[[ $status -ne 0 ]]
+}
+
+@test "rpm spec: requires diffutils for the launcher's cmp" {
+	# AutoReqProv is off, so nothing else pulls diffutils in, and stock
+	# Fedora lacks it (#997).
+	grep -qE '^Requires:[[:space:]]+diffutils$' \
+		"$BATS_TEST_DIRNAME/../scripts/packaging/rpm.sh"
 }
 
 @test "backup_user_config: unwritable backup dir - returns 0 silently" {

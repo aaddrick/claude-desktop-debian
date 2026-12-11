@@ -1081,12 +1081,6 @@ backup_user_config() {
 	backup_dir="$backup_dir/config-backups"
 	local keep=5
 
-	if ! _have_cmp; then
-		log_message 'Skipped config backup rotation: cmp not found' \
-			'(install diffutils) (#997)'
-		return 0
-	fi
-
 	mkdir -p "$backup_dir" 2>/dev/null || return 0
 
 	local -a sources=("$config_dir/claude_desktop_config.json")
@@ -1112,8 +1106,11 @@ backup_user_config() {
 		flat="${flat//\//__}"
 		newest="$backup_dir/$flat.1"
 
-		# Unchanged since the newest backup: nothing to rotate.
-		[[ -f $newest ]] && cmp -s "$src" "$newest" && continue
+		# Unchanged since the newest backup: nothing to rotate. Without
+		# cmp (an AppImage host, or a stock Fedora container) the bash
+		# compare stands in; treating every launch as a change would
+		# push the last good copy out after five starts (#997).
+		[[ -f $newest ]] && _same_text_file "$src" "$newest" && continue
 
 		# Shift .1..(keep-1) down one slot, dropping the oldest.
 		for (( i = keep - 1; i >= 1; i-- )); do
@@ -1134,10 +1131,11 @@ _have_cmp() {
 
 # Whether text files $1 and $2 have the same content. Uses cmp when
 # present; otherwise compares in bash, which is exact for the small
-# NUL-free desktop entries it is used on except that trailing newlines
-# are ignored. A wrong "differs" only costs a redundant rewrite; the
-# fallback keeps that from happening, and its log line with it, on
-# every launch of a host without diffutils (#997).
+# NUL-free files it is used on (desktop entries, the JSON configs the
+# backup rotation copies) except that trailing newlines are ignored: a
+# file that differs from the other only there is not worth a rewrite or
+# a new backup. Without the fallback a host without diffutils rewrote
+# the entries, and rotated the backups, on every launch (#997).
 _same_text_file() {
 	if _have_cmp; then
 		cmp -s "$1" "$2"
