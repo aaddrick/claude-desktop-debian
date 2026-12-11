@@ -40,31 +40,65 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 # GitHub shows at most 10 notice annotations per step; keep under it.
 MAX_ANNOTATIONS = 10
 SNIPPET_WIDTH = 72
+
+
+def _diff_path(target):
+    """The path in a ---/+++ header, without the a/ b/ prefix.
+
+    Git C-quotes names with non-ASCII bytes, quotes or backslashes
+    ("b/scripts/\\303\\251.sh") unless core.quotePath is off; unquote
+    those so the file is not silently dropped from the report.
+    """
+    target = target.split("\t", 1)[0]
+    if len(target) >= 2 and target[0] == '"' and target[-1] == '"':
+        raw = target[1:-1].encode("latin-1", "backslashreplace")
+        target = raw.decode("unicode_escape").encode(
+            "latin-1", "replace").decode("utf-8", "replace")
+    if target == "/dev/null":
+        return None
+    return target[2:] if target[:2] in ("a/", "b/") else target
 
 
 def parse_diff(text):
     """Return {path: set(new line numbers)} for added/changed lines."""
     changed = {}
     path = None
+    # Lines still to read in the current hunk body. A body line can
+    # itself start with "+++ " (an added line whose text is "++ ..."),
+    # so headers are only recognised outside a hunk.
+    old_left = new_left = 0
     for line in text.splitlines():
+        if old_left > 0 or new_left > 0:
+            tag = line[:1]
+            if tag == "\\":
+                continue
+            if tag in ("+", " "):
+                new_left -= 1
+            if tag in ("-", " "):
+                old_left -= 1
+            if tag in ("+", "-", " "):
+                continue
+            old_left = new_left = 0
+        if line.startswith("diff --git "):
+            path = None
+            continue
         if line.startswith("+++ "):
-            target = line[4:].split("\t", 1)[0]
-            if target == "/dev/null":
-                path = None
-            else:
-                path = target[2:] if target.startswith("b/") else target
+            path = _diff_path(line[4:])
+            if path is not None:
                 changed.setdefault(path, set())
             continue
         if path is None:
             continue
         match = HUNK_RE.match(line)
         if match:
-            start = int(match.group(1))
-            count = int(match.group(2)) if match.group(2) is not None else 1
+            start = int(match.group(3))
+            count = int(match.group(4)) if match.group(4) is not None else 1
+            old_left = int(match.group(2)) if match.group(2) is not None else 1
+            new_left = count
             changed[path].update(range(start, start + count))
     return {p: lines for p, lines in changed.items() if lines}
 
@@ -104,7 +138,7 @@ def load_cobertura(file, cov, roots, notes):
 
 def load_lcov(file, cov, roots, notes):
     try:
-        with open(file, encoding="utf-8") as fh:
+        with open(file, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
     except OSError as err:
         notes.append(f"LCOV report `{file}` unreadable: {err}")
@@ -143,6 +177,19 @@ def runs(numbers):
 
 def fmt_runs(numbers):
     return ", ".join(f"{a}" if a == b else f"{a}–{b}" for a, b in runs(numbers))
+
+
+def md_code(text):
+    """text as a Markdown code span that cannot close early or break
+    the table row: PR-controlled file names go through here."""
+    text = text.replace("\r", " ").replace("\n", " ")
+    return "`" + text.replace("`", "'").replace("|", "\\|") + "`"
+
+
+def notice_property(value):
+    """Escape a workflow-command property value (GitHub's rules)."""
+    return (value.replace("%", "%25").replace("\r", "%0D")
+            .replace("\n", "%0A").replace(":", "%3A").replace(",", "%2C"))
 
 
 def snippet(root, path, number):
@@ -204,7 +251,7 @@ def render(files, unmeasured, notes, root):
                 "|---|---:|---:|---:|---|"]
         for f in files:
             unc = fmt_runs(f["uncovered"]) if f["uncovered"] else "–"
-            out.append(f"| `{f['path']}` | {f['changed']} | "
+            out.append(f"| {md_code(f['path'])} | {f['changed']} | "
                        f"{f['executable']} | {len(f['covered'])} | {unc} |")
         out.append("")
         missed = [f for f in files if f["uncovered"]]
@@ -212,7 +259,7 @@ def render(files, unmeasured, notes, root):
             out += ["<details><summary>Changed lines with no recorded hit"
                     "</summary>", ""]
             for f in missed:
-                out.append(f"`{f['path']}`")
+                out.append(md_code(f['path']))
                 out.append("")
                 for n in f["uncovered"]:
                     out.append(f"- {n}: `{snippet(root, f['path'], n)}`")
@@ -221,13 +268,13 @@ def render(files, unmeasured, notes, root):
     nodata = [p for p, why in unmeasured if why is None]
     if nodata:
         out.append("Changed but not in any coverage report (no line data): "
-                   + ", ".join(f"`{p}`" for p in nodata))
+                   + ", ".join(md_code(p) for p in nodata))
         out.append("")
     known = [(p, why) for p, why in unmeasured if why is not None]
     if known:
         out.append("Changed but not measured here:")
         out.append("")
-        out += [f"- `{p}`: {why}" for p, why in known]
+        out += [f"- {md_code(p)}: {why}" for p, why in known]
         out.append("")
     for note in notes:
         out.append(f"> {note}")
@@ -241,7 +288,8 @@ def annotations(files):
             if len(lines) == MAX_ANNOTATIONS:
                 return lines
             end = f",endLine={b}" if b != a else ""
-            lines.append(f"::notice file={f['path']},line={a}{end},"
+            lines.append(f"::notice file={notice_property(f['path'])},"
+                         f"line={a}{end},"
                          "title=No coverage hit recorded::"
                          "kcov/c8 recorded no hit for this changed line "
                          "in the BATS suite or protocol smoke runs "
@@ -315,6 +363,11 @@ def main(argv=None):
 if __name__ == "__main__":
     try:
         sys.exit(main())
+    except SystemExit as err:  # argparse: report, but still exit 0
+        if err.code not in (None, 0):
+            sys.stdout.write("\n> coverage-diff.py: bad arguments "
+                             f"(exit {err.code}), no report\n")
+        sys.exit(0)
     except Exception as err:  # informational: never fail the step
         sys.stdout.write(f"\n> coverage-diff.py failed: {err}\n")
         sys.exit(0)

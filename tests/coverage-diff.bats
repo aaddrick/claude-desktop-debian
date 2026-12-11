@@ -252,6 +252,79 @@ PY
 	[[ $output == *'coverage-diff.py failed:'* ]]
 }
 
+
+@test "coverage-diff: a C-quoted (non-ASCII) path is unquoted, not dropped" {
+	printf 'x\ny\n' > "$repo/scripts/é.sh"
+	cat > "$BATS_TEST_TMPDIR/q.diff" << 'EOF2'
+diff --git "a/scripts/\303\251.sh" "b/scripts/\303\251.sh"
+--- "a/scripts/\303\251.sh"
++++ "b/scripts/\303\251.sh"
+@@ -1,0 +2,1 @@
++y
+EOF2
+	run python3 "$tool" --diff "$BATS_TEST_TMPDIR/q.diff" \
+		--root "$repo" --scope scripts/
+	[[ $status -eq 0 ]]
+	[[ $output == *'`scripts/é.sh`'* ]]
+}
+
+@test "coverage-diff: an added line starting with ++ is not a file header" {
+	cat > "$BATS_TEST_TMPDIR/pp.diff" << 'EOF2'
+diff --git a/scripts/a.sh b/scripts/a.sh
+--- a/scripts/a.sh
++++ b/scripts/a.sh
+@@ -1,0 +2,2 @@
++++ b/scripts/other.sh
++echo hit
+\ No newline at end of file
+@@ -9,0 +5,1 @@
++echo five
+EOF2
+	run python3 "$tool" --diff "$BATS_TEST_TMPDIR/pp.diff" \
+		--cobertura "$BATS_TEST_TMPDIR/cobertura.xml" --root "$repo" \
+		--scope scripts/ --json "$BATS_TEST_TMPDIR/pp.json"
+	[[ $status -eq 0 ]]
+	[[ $output != *'other.sh'* ]]
+	python3 - "$BATS_TEST_TMPDIR/pp.json" << 'PY'
+import json, sys
+f = {x["path"]: x for x in json.load(open(sys.argv[1]))["files"]}
+assert list(f) == ["scripts/a.sh"], f
+assert f["scripts/a.sh"]["changed"] == 3, f
+PY
+}
+
+@test "coverage-diff: a hostile file name cannot break the summary or the notice" {
+	local name='scripts/x`|y,line=1::z%.sh'
+	printf 'a\n' > "$repo/$name"
+	printf '%s\n' "diff --git a/$name b/$name" "--- a/$name" "+++ b/$name" \
+		'@@ -0,0 +1,1 @@' '+a' > "$BATS_TEST_TMPDIR/h.diff"
+	printf '%s\n' 'TN:' "SF:$name" 'DA:1,0' 'end_of_record' \
+		> "$BATS_TEST_TMPDIR/h.info"
+	run python3 "$tool" --diff "$BATS_TEST_TMPDIR/h.diff" \
+		--lcov "$BATS_TEST_TMPDIR/h.info" --root "$repo" --scope scripts/ \
+		--annotations "$BATS_TEST_TMPDIR/h.notices"
+	[[ $status -eq 0 ]]
+	[[ $output == *"| \`scripts/x'\\|y,line=1::z%.sh\` |"* ]]
+	[[ "$(cat "$BATS_TEST_TMPDIR/h.notices")" == \
+		"::notice file=scripts/x\`|y%2Cline=1%3A%3Az%25.sh,line=1,title="* ]]
+}
+
+@test "coverage-diff: a non-UTF-8 LCOV report keeps the report" {
+	printf 'SF:scripts/cowork-fallback/svc.js\n\xff\xfe\nDA:10,1\nend_of_record\n' \
+		> "$BATS_TEST_TMPDIR/bad.info"
+	run python3 "$tool" --diff "$BATS_TEST_TMPDIR/pr.diff" \
+		--lcov "$BATS_TEST_TMPDIR/bad.info" --root "$repo" \
+		--scope scripts/
+	[[ $status -eq 0 ]]
+	[[ $output != *'failed'* ]]
+	[[ $output == *'svc.js'* ]]
+}
+
+@test "coverage-diff: bad arguments still exit 0" {
+	run python3 "$tool" --no-such-flag
+	[[ $status -eq 0 ]]
+	[[ $output == *'bad arguments'* ]]
+}
 @test "ci: coverage diff runs on pull requests only and cannot fail the job" {
 	local wf="$BATS_TEST_DIRNAME/../.github/workflows/coverage.yml"
 	awk '/- name: Changed-lines coverage/{f=1} f&&/^      - name: /&&!/Changed-lines/{exit} f' \
