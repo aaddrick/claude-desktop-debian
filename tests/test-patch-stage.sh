@@ -18,7 +18,8 @@
 #      host's, so they are not ours to parse. A changed file this Node
 #      cannot read fails as unverifiable: since 4.4212.0 the patched
 #      chunk uses `await using`, so run on Node 24+ (Electron 44's)
-#   3. each injected marker survives the repack
+#   3. each injected marker is absent from the pristine bundle and
+#      survives the repack
 #   4. a second pass is a no-op per patch and leaves the asar
 #      byte-identical
 #
@@ -194,10 +195,8 @@ main() {
 	_parse_check_changed "$tmp/pristine" "$tmp/verify"
 
 	# --- injected markers must survive the repack -------------------------
-	# A marker only proves something if the pristine bundle lacks it:
-	# XDG_CURRENT_DESKTOP stood in for quick-window here while upstream
-	# already shipped it in three chunks, so it passed with no patch at
-	# all. Each marker is checked absent before and present after.
+	# A marker proves nothing if the pristine bundle already has it,
+	# so each is checked absent before patching and present after.
 	echo '=== marker check ==='
 	local marker
 	for marker in '/*cowork-bwrap-spawn*/' '/*cowork-bwrap-dl*/' \
