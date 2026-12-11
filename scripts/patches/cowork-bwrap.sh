@@ -78,7 +78,7 @@ _CB_Q='[`"'"'"']'
 # folded the destructure into a helper (`EB().status`) and the anchor
 # went to zero matches — the second time this one function took the
 # whole build red (the first was 1.37937.1's `await X();` prelude). The
-# log literal held across both reshapes with only its delimiter moving,
+# log literal held across every reshape with only its delimiter moving,
 # so it is the terminus now and the head→literal stretch is fenced
 # rather than pinned to a statement shape. `[^{}]` is deliberately
 # brace-fenced rather than `.`: it cannot cross a nested block or leave
@@ -96,8 +96,8 @@ _CB_Q='[`"'"'"']'
 # red in the idempotency test instead of in a future build.
 #
 # The head admits an optional third parameter. 19.9903.0 added one, an
-# options object with a `={}` default, and the two-parameter head it
-# replaced went to zero matches (#1015).
+# options object with a `={}` default, and the old two-parameter head
+# matched nothing (#1015).
 _CB_C1_HEAD='async function\s+[\w$]+\([\w$]+,[\w$]+(?:,[\w$]+=\{\})?\)\{'
 _CB_C1_MARKER='(?:/\*cowork-bwrap-dl\*/if\([^{}]*\)\{return!1\})?'
 _CB_C1_BODY='(?:[^{}]|\{yukonSilver:[\w$]+\}){0,240}?'
@@ -284,17 +284,16 @@ if (codeB.includes('/*cowork-bwrap-spawn*/')) {
 // old adjacency requirement rejected (red for four upstream bumps).
 // 1.46388.2 then removed the destructure altogether — the status now
 // comes off a helper call — so an anchor ending on `{yukonSilver:` had
-// nothing left to end on. 19.9903.0 was a third: it added an options
+// nothing left to end on. 19.9903.0 then added an options
 // parameter (`r={}`), which the two-parameter head rejected (#1015), so
 // the head now admits one. The `[downloadVM]` log literal is the one
-// token that survived both, with only its delimiter moving, so the
+// token that survived all three, with only its delimiter moving, so the
 // anchor now runs from the function head to that literal across a
 // brace-fenced body. The same shape is spelled once more in
 // `_CB_C1_HEAD`/`_CB_C1_BODY`/`_CB_C1_TAIL` on the shell side, for the
-// file resolver;
-// keep the two in step. See that comment for why the fence is `[^{}]`
-// rather than `.`-based, and why it admits exactly one brace pair (the
-// destructure the older shapes still carry).
+// file resolver; keep the two in step. See that comment for why the
+// fence is `[^{}]` rather than `.`-based, and why it admits exactly one
+// brace pair (the destructure the older shapes still carry).
 //
 // The status guard INVERTED between 1.24012.11 and 1.26832.0 (a !==
 // early-false became a === proceed). The injection point is still the

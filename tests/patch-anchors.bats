@@ -384,14 +384,28 @@ async function ERc(e,t,r={}){return await JH(),ZH().status==="supported"&&(pa((0
 
 @test "cowork C1: three-parameter head is idempotent on re-run" {
 	_chunk 'index.chunk-test.js' "$CB_3ARG"
-	run patch_cowork_bwrap
-	[[ $status -eq 0 ]]
-	local first
-	first=$(sha256sum < "$BUILD/index.chunk-test.js")
+	patch_cowork_bwrap
+	local first; first="$(cat "$BUILD/index.chunk-test.js")"
 	run patch_cowork_bwrap
 	[[ $status -eq 0 ]]
 	[[ $output == *'C1: foreground download block already applied'* ]]
-	[[ $(sha256sum < "$BUILD/index.chunk-test.js") == "$first" ]]
+	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$first" ]]
+}
+
+# The same head with a non-empty default. Not a shape upstream has
+# shipped: it is here so the third-parameter allowance stays exactly
+# `,X={}` and cannot be loosened to any third argument unnoticed.
+CB_3ARG_LOOSE='function zxn(){return process.platform,Rxn()}
+(0,t.spawn)(e,["-socket",RGt()],{stdio:["pipe","pipe","pipe"]})
+async function ERc(e,t,r={a:1}){return await JH(),ZH().status==="supported"&&(B3?(Q.info("[downloadVM] Download already in progress, waiting..."),B3):TRc(e,t))}'
+
+@test "cowork C1: third parameter must be a bare {} default" {
+	_chunk 'index.chunk-test.js' "$CB_3ARG_LOOSE"
+	run patch_cowork_bwrap
+	[[ $status -ne 0 ]]
+	[[ $output == *'matched no file'* ]]
+	run grep -qF 'cowork-bwrap-dl' "$BUILD/index.chunk-test.js"
+	[[ $status -ne 0 ]]
 }
 
 @test "cowork C1: still applies to the 1.37937.3 destructure shape" {
