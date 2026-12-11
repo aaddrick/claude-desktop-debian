@@ -90,3 +90,90 @@ _, ms = mt.generate("f() {\n\techo 'only if needed'\n}\n")
 assert not [m for m in ms if m["op"].startswith("negate")], ms
 EOF
 }
+
+# Loads tools/mutation-test.py as a module and runs the Python in $1
+# with it bound to `mt`; $2.. become sys.argv[1:].
+_mt_py() {
+	local code=$1
+	shift
+	python3 -c "
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location('mt', '$tool')
+mt = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mt)
+$code" "$@"
+}
+
+# run_target on the fixture with run_tests stubbed: the relop mutant on
+# line 7 times out under load, then gives $1 when re-run alone; every
+# other mutant is killed. Prints the relop mutant's status, whether it
+# was retried, how often it ran, then the timeout count and the score.
+_timeout_run() {
+	_mt_py '
+import os
+second, fixture, work = sys.argv[1:]
+runs = []
+def fake(copy, tests, flt, timeout, tmp, count=False):
+    if count:
+        return ("survived", 3)
+    if "-le 10" in open(os.path.join(copy, "check.sh")).read():
+        runs.append(1)
+        return "timeout" if len(runs) == 1 else second
+    return "killed"
+mt.run_tests = fake
+t = {"name": "fixture", "target": "check.sh", "tests": ["tests/check.bats"],
+     "functions": [], "filter": ""}
+r = mt.run_target(fixture, t, 2, 60, work, lambda m: None)
+relop = [m for m in r["mutants"] if m["op"] == "relop -gt->-le"][0]
+counts, pct = mt.score(r)
+print(relop["status"], relop.get("retried"), len(runs), counts["timeout"],
+      pct)
+' "$1" "$fixture" "$BATS_TEST_TMPDIR"
+}
+
+@test "mutation-test: a timeout is re-run alone, and that result counts" {
+	run _timeout_run survived
+	[[ $status -eq 0 ]]
+	read -r st retried n timeouts pct <<< "$output"
+	[[ $st == survived && $retried == True && $n == 2 && $timeouts == 0 ]]
+	[[ $pct != 100.0 ]]
+}
+
+@test "mutation-test: a mutant that times out twice is listed, not scored" {
+	run _timeout_run timeout
+	[[ $status -eq 0 ]]
+	read -r st retried n timeouts pct <<< "$output"
+	[[ $st == timeout && $n == 2 && $timeouts == 1 ]]
+	# Every scored mutant was killed: the timeout neither lowers the
+	# score nor counts as a detection.
+	[[ $pct == 100.0 ]]
+}
+
+@test "mutation-test: score is killed over killed + survived" {
+	run _mt_py '
+r = {"mutants": [{"status": s} for s in
+     ("killed", "survived", "timeout", "timeout", "invalid")]}
+print(mt.score(r)[1])
+'
+	[[ $output == 50.0 ]]
+}
+
+@test "mutation-test: the summary lists twice-timed-out mutants apart" {
+	_mt_py '
+m = lambda st, line: {"status": st, "line": line, "op": "o",
+                      "original": "a", "mutated": "b"}
+mt.write_reports([{"name": "x", "target": "x.sh", "seconds": 1,
+                   "mutants": [m("killed", 2), m("timeout", 3)]}],
+                 sys.argv[1])
+' "$out"
+	grep -q '1 timed out twice (not scored)' "$out/summary.md"
+	grep -qF 'x.sh:3: [o] a  =>  b' "$out/summary.md"
+	! grep -q 'x.sh:3' "$out/survivors.txt"
+	grep -qF '| `x` | 2 | 1 | 0 | 1 | 0 | 100.0% |' "$out/summary.md"
+}
+
+@test "mutation-test: appstream-catalog is not a starting target" {
+	! grep -qE '^appstream-catalog[[:space:]]*\|' \
+		"$BATS_TEST_DIRNAME/../tools/mutation-targets.conf"
+}
+

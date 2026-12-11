@@ -14,7 +14,11 @@ For each target in the config (tools/mutation-targets.conf), the tool:
      a shell mutant that `bash -n` rejects is recorded as invalid and not
      run, so syntax breakage cannot inflate the score;
   4. runs the covering .bats files against each mutant with a timeout
-     and records killed / survived / timeout.
+     and records killed / survived / timeout. A mutant that times out
+     under the parallel load is run once more on its own before it is
+     recorded, and one that still times out is listed separately and
+     kept out of the score: a busy runner must not turn survivors into
+     detections.
 
 Outputs (under --out): report.json, summary.md (for $GITHUB_STEP_SUMMARY)
 and survivors.txt. Exit status is 0 when the run completed, whatever the
@@ -346,25 +350,28 @@ def run_target(root, t, jobs, timeout, workdir, log):
     pool = list(copies)
     lock = threading.Lock()
 
+    def attempt(copy, m):
+        dst = os.path.join(copy, t["target"])
+        mutated = lines[:]
+        mutated[m["line"] - 1] = m["_new"] + (
+            "\n" if lines[m["line"] - 1].endswith("\n") else "")
+        with open(dst, "w", encoding="utf-8") as fh:
+            fh.write("".join(mutated))
+        try:
+            if m["kind"] == "sh" and not bash_ok(dst):
+                return "invalid"
+            return run_tests(copy, t["tests"], t["filter"], timeout,
+                             os.path.join(copy, ".tmp"))
+        finally:
+            with open(dst, "w", encoding="utf-8") as fh:
+                fh.write(original)
+
     def one(m):
         with lock:
             copy = pool.pop()
         try:
-            dst = os.path.join(copy, t["target"])
-            mutated = lines[:]
-            mutated[m["line"] - 1] = m["_new"] + (
-                "\n" if lines[m["line"] - 1].endswith("\n") else "")
-            with open(dst, "w", encoding="utf-8") as fh:
-                fh.write("".join(mutated))
-            if m["kind"] == "sh" and not bash_ok(dst):
-                status = "invalid"
-            else:
-                status = run_tests(copy, t["tests"], t["filter"], timeout,
-                                   os.path.join(copy, ".tmp"))
-            with open(dst, "w", encoding="utf-8") as fh:
-                fh.write(original)
             return dict({k: v for k, v in m.items() if k != "_new"},
-                        status=status)
+                        status=attempt(copy, m))
         finally:
             with lock:
                 pool.append(copy)
@@ -375,17 +382,29 @@ def run_target(root, t, jobs, timeout, workdir, log):
             result["mutants"].append(r)
             if done % 25 == 0:
                 log(f"  {t['name']}: {done}/{len(mutants)}")
+    # The limit above is ten times a baseline measured on an idle
+    # machine, which --jobs workers can exceed on their own: a mutant
+    # that only timed out because the runner was busy would count as
+    # detected and hide a survivor. Re-run each timeout once, alone,
+    # before recording it. One that times out again is listed as a
+    # timeout and kept out of the score (see score()).
+    for m, r in zip(mutants, result["mutants"]):
+        if r["status"] == "timeout":
+            r["status"] = attempt(copies[0], m)
+            r["retried"] = True
     result["seconds"] = round(time.time() - start, 1)
     return result
 
 
 def score(r):
+    """Killed over killed + survived. Timeouts (after their solo re-run)
+    and invalid mutants are counted but not scored: whether a timeout is
+    a detection depends on the machine, not on the tests."""
     counts = {s: 0 for s in ("killed", "survived", "timeout", "invalid")}
     for m in r["mutants"]:
         counts[m["status"]] += 1
-    effective = counts["killed"] + counts["survived"] + counts["timeout"]
-    detected = counts["killed"] + counts["timeout"]
-    pct = round(100 * detected / effective, 1) if effective else None
+    effective = counts["killed"] + counts["survived"]
+    pct = round(100 * counts["killed"] / effective, 1) if effective else None
     return counts, pct
 
 
@@ -395,9 +414,12 @@ def write_reports(results, out):
         json.dump(results, fh, indent=2)
     md = ["## Mutation testing (informational)", "",
           "A survived mutant is a change to the code that no test noticed.",
+          "Score is killed / (killed + survived). A timeout was re-run on "
+          "its own and timed out again; it is listed, not scored.",
           "", "| Target | Mutants | Killed | Survived | Timeout | Invalid "
           "| Score | Time |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
     surv = []
+    hung = []
     for r in results:
         if "error" in r:
             md.append(f"| `{r['name']}` | | | | | | {r['error']} | |")
@@ -407,12 +429,19 @@ def write_reports(results, out):
                   f"{c['survived']} | {c['timeout']} | {c['invalid']} | "
                   f"{pct if pct is not None else '-'}% | {r['seconds']}s |")
         for m in r["mutants"]:
+            line = (f"{r['target']}:{m['line']}: [{m['op']}] "
+                    f"{m['original']}  =>  {m['mutated']}")
             if m["status"] == "survived":
-                surv.append(f"{r['target']}:{m['line']}: [{m['op']}] "
-                            f"{m['original']}  =>  {m['mutated']}")
+                surv.append(line)
+            elif m["status"] == "timeout":
+                hung.append(line)
     if surv:
         md += ["", f"<details><summary>{len(surv)} surviving mutants</summary>",
                "", "```"] + surv + ["```", "</details>"]
+    if hung:
+        md += ["", f"<details><summary>{len(hung)} timed out twice "
+               "(not scored)</summary>", "", "```"] + hung + ["```",
+                                                           "</details>"]
     with open(os.path.join(out, "summary.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(md) + "\n")
     with open(os.path.join(out, "survivors.txt"), "w", encoding="utf-8") as fh:

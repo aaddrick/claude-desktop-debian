@@ -17,6 +17,8 @@ run-name: |
 # On pull requests only the targets whose script or covering tests the
 # PR touches are mutated (--changed); the weekly and manual runs cover
 # every target, and so does a PR that changes the tool or its config.
+# That makes it a new check on every PR touching scripts/** or tests/**,
+# taking about three to four minutes; it never blocks a merge.
 
 on:
   pull_request:
