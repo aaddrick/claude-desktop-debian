@@ -94,6 +94,11 @@ _CB_Q='[`"'"'"']'
 # fails at resolution, before the idempotency guard can fire. Braces in
 # the gate make the allowance the only way past it, so dropping it goes
 # red in the idempotency test instead of in a future build.
+#
+# The head admits an optional third parameter. 19.9903.0 added one, an
+# options object with a `={}` default, and the two-parameter head it
+# replaced went to zero matches (#1015).
+_CB_C1_HEAD='async function\s+[\w$]+\([\w$]+,[\w$]+(?:,[\w$]+=\{\})?\)\{'
 _CB_C1_MARKER='(?:/\*cowork-bwrap-dl\*/if\([^{}]*\)\{return!1\})?'
 _CB_C1_BODY='(?:[^{}]|\{yukonSilver:[\w$]+\}){0,240}?'
 _CB_C1_TAIL='\[downloadVM\] Download already in progress'
@@ -112,7 +117,7 @@ patch_cowork_bwrap() {
 	b_js=$(_resolve_anchor_file 'cowork B (helper socket argv)' \
 		"${_CB_Q}-socket${_CB_Q}") || return 1
 	c1_js=$(_resolve_anchor_file 'cowork C1 (foreground download)' \
-		"async function\s+[\w\$]+\([\w\$]+,[\w\$]+\)\{${_CB_C1_MARKER}${_CB_C1_BODY}${_CB_C1_TAIL}") \
+		"${_CB_C1_HEAD}${_CB_C1_MARKER}${_CB_C1_BODY}${_CB_C1_TAIL}") \
 		|| return 1
 
 	if A_JS="$a_js" B_JS="$b_js" C1_JS="$c1_js" \
@@ -269,17 +274,24 @@ if (codeB.includes('/*cowork-bwrap-spawn*/')) {
 //   1.46388.2:  async function YU(e,t){return await wB(),EB().status===
 //               "supported"&&(...IU?(J.info("[downloadVM] Download
 //               already in progress, waiting..."),IU):...
+//   19.9903.0:  async function ERc(e,t,r={}){return await JH(),ZH()
+//               .status==="supported"&&(...B3?(Q.info("[downloadVM]
+//               Download already in progress, waiting..."),CLc?.join(r),
+//               B3):...
 //
-// Two reshapes have taken this anchor to zero matches. 1.37937.1 put a
+// Three reshapes have taken this anchor to zero matches. 1.37937.1 put a
 // statement between the opening brace and the destructure, which the
 // old adjacency requirement rejected (red for four upstream bumps).
 // 1.46388.2 then removed the destructure altogether — the status now
 // comes off a helper call — so an anchor ending on `{yukonSilver:` had
-// nothing left to end on. The `[downloadVM]` log literal is the one
+// nothing left to end on. 19.9903.0 was a third: it added an options
+// parameter (`r={}`), which the two-parameter head rejected (#1015), so
+// the head now admits one. The `[downloadVM]` log literal is the one
 // token that survived both, with only its delimiter moving, so the
 // anchor now runs from the function head to that literal across a
 // brace-fenced body. The same shape is spelled once more in
-// `_CB_C1_BODY`/`_CB_C1_TAIL` on the shell side, for the file resolver;
+// `_CB_C1_HEAD`/`_CB_C1_BODY`/`_CB_C1_TAIL` on the shell side, for the
+// file resolver;
 // keep the two in step. See that comment for why the fence is `[^{}]`
 // rather than `.`-based, and why it admits exactly one brace pair (the
 // destructure the older shapes still carry).
@@ -292,7 +304,8 @@ if (codeB.includes('/*cowork-bwrap-spawn*/')) {
 // itself could bind the wrong function and install the gate backwards
 // — the literal is the binding, not the guard.
 const dlSrc =
-    String.raw`(async function\s+[\w$]+\([\w$]+,[\w$]+\)\{)` +
+    String.raw`(async function\s+[\w$]+\([\w$]+,[\w$]+` +
+    String.raw`(?:,[\w$]+=\{\})?\)\{)` +
     String.raw`((?:[^{}]|\{yukonSilver:[\w$]+\}){0,240}?` +
     String.raw`\[downloadVM\] Download already in progress)`;
 const dlRe = new RegExp(dlSrc);
