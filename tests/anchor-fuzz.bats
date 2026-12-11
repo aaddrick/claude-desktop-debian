@@ -324,3 +324,16 @@ _same() {
 	[[ $output == *'Patch-anchor fuzzer'* ]]
 	[[ $output == *'MISAPPLY'* ]]
 }
+
+@test "anchor-fuzz.sh stages its work tree under TMPDIR" {
+	local tmp="$BATS_TEST_TMPDIR/elsewhere"
+	mkdir -p "$tmp"
+	run bash -c '
+		source "$1"
+		cleanup() { :; }
+		tree_dir="$2/no-tree"
+		TMPDIR="$3" stage_build
+		echo "work_dir=$work_dir"
+	' _ "$BATS_TEST_DIRNAME/../tools/anchor-fuzz.sh" "$BATS_TEST_TMPDIR" "$tmp"
+	[[ $output == *"work_dir=$tmp/anchor-fuzz."* ]]
+}

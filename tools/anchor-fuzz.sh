@@ -27,6 +27,11 @@
 #   --strict          exit 2 when any result is PARTIAL/MISAPPLY/CORRUPT
 #   --keep            keep the per-run trees (under --tmp DIR)
 #
+# Working trees go under $TMPDIR (default /tmp): the staged .deb and
+# its extracted bundle, plus one bundle copy per variant in flight, so
+# --jobs N holds N copies at once. Where /tmp is a RAM-backed tmpfs,
+# point TMPDIR at disk before raising --jobs.
+#
 # Results, per patch and variant:
 #   ok        applied correctly
 #   fail      the patch exited non-zero              (safe: the build stops)
@@ -94,7 +99,7 @@ parse_args() {
 stage_build() {
 	[[ -n $build_dir ]] && return 0
 
-	work_dir=$(mktemp -d /tmp/anchor-fuzz.XXXXXX) || return 1
+	work_dir=$(mktemp -d "${TMPDIR:-/tmp}/anchor-fuzz.XXXXXX") || return 1
 	trap cleanup EXIT
 
 	if [[ -z $tree_dir ]]; then
