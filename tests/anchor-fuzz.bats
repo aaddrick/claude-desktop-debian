@@ -337,3 +337,23 @@ _same() {
 	' _ "$BATS_TEST_DIRNAME/../tools/anchor-fuzz.sh" "$BATS_TEST_TMPDIR" "$tmp"
 	[[ $output == *"work_dir=$tmp/anchor-fuzz."* ]]
 }
+
+@test "classify: a run with no site checked is ORACLE, not OK" {
+	# A stale site map leaves no oracle to run; a patch that warns and
+	# changes nothing must not pass the identity row as OK.
+	run node --expose-internals -e '
+		const { classify } = require(process.argv[1] + "/anchor-fuzz");
+		console.log(classify({ rc: 0, sites: [] }),
+			classify({ rc: 0, sites: [{ state: "ok" }] }));
+	' "$fuzz_dir"
+	[[ $status -eq 0 ]]
+	[[ $output == 'ORACLE OK' ]]
+}
+
+@test "a patch that deletes its own file is CORRUPT, not a crash" {
+	_override 'patch_cowork_firmware_probe() {
+	local f; for f in app.asar.contents/.vite/build/*.js; do
+		grep -q AAVMF "$f" && rm -f "$f"; done; return 0; }'
+	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe
+	[[ $(_result patch_cowork_firmware_probe identity) == CORRUPT ]]
+}
