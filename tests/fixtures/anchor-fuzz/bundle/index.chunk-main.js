@@ -3,7 +3,7 @@ const fCr=process.arch==="arm64"?["/usr/share/AAVMF/AAVMF_CODE.fd"]:["/usr/share
 function YCr(e){return e.replace("OVMF_CODE","OVMF_VARS").replace("AAVMF_CODE","AAVMF_VARS")}
 function Kyi(){return{status:"unsupported"}}function qyi(){return process.platform,Kyi()}
 function UCr(){return"/tmp/cowork.sock"}function WCr(e){let t=(0,s.spawn)(e,["-socket",UCr()],{stdio:["pipe","pipe","pipe"]});return t}
-let wY=null;async function mz(){}function hz(){return{status:"supported"}}async function XRa(e,t){return await mz(),hz().status==="supported"&&(e=!0),wY?(X.info("[downloadVM] Download already in progress, waiting..."),wY):(wY=Promise.resolve(t),wY)}
+let wY=null;async function mz(){}function hz(){return{status:"supported"}}async function XRa(e,t,r={}){return await mz(),hz().status==="supported"&&(e=!0),wY?(X.info("[downloadVM] Download already in progress, waiting..."),wY):(wY=Promise.resolve(t),wY)}
 function trayIcon(e,t,i,o){switch(e){case"png":return t||i()==="gnome"||o.shouldUseDarkColors?"TrayIconLinux-Dark.png":"TrayIconLinux.png";default:return"TrayIcon.ico"}}
 let PJ=null,ao=null;function po(){return!!ao&&ao.isFocused()}function Er(){}function zEr(){}
 function Yqw(){PJ=new Object,Er(PJ.webContents,Tr.QUICK_ENTRY),zEr(PJ),PJ.setAlwaysOnTop(!0,"pop-up-menu")}

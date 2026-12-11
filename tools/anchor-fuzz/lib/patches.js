@@ -248,7 +248,7 @@ PATCHES.patch_cowork_firmware_probe = {
 // Three edits, all gated on COWORK_VM_BACKEND=bwrap:
 //   A  function X(){return process.platform,Y()}  -> if(GATE)return{...};
 //   B  P(H,["-socket",S()],{stdio:[...]})         -> node daemon when flagged
-//   C1 async function X(a,b){...download...}      -> if(GATE){return!1} first
+//   C1 async function X(a,b[,c={}]){...download...} -> if(GATE){return!1} first
 PATCHES.patch_cowork_bwrap = {
     script: 'cowork-bwrap.sh',
     markers: ['/*cowork-bwrap-spawn*/', '/*cowork-bwrap-dl*/'],
@@ -335,8 +335,10 @@ PATCHES.patch_cowork_bwrap = {
                     : c(oSrc, bo[0]).slice(0, 240), v, bo[0]));
             }
         }
+        // 19.9903.0 added a third, defaulted options parameter (#1015).
         const isDl = (src, n) => n.type === 'FunctionDeclaration' &&
-            n.async && n.params.length === 2 &&
+            n.async && (n.params.length === 2 || (n.params.length === 3 &&
+                n.params[2].type === 'AssignmentPattern')) &&
             c(src, n.body).includes(
                 '[downloadVM] Download already in progress');
         const cv = findAll(vAst, (n) => isDl(vSrc, n));
