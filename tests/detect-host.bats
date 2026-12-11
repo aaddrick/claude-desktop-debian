@@ -52,3 +52,12 @@ require_tr_locale() {
 	[[ $status -eq 0 ]]
 	[[ $output == *'Selected build format: nix'* ]]
 }
+
+@test "ci: the BATS job generates tr_TR.UTF-8 before the suite runs (#997)" {
+	local wf="$BATS_TEST_DIRNAME/../.github/workflows/tests.yml"
+	local gen suite
+	gen=$(grep -n 'locale-gen tr_TR.UTF-8' "$wf" | head -1 | cut -d: -f1)
+	suite=$(grep -n 'name: Run BATS test suite' "$wf" | cut -d: -f1)
+	[[ -n $gen && -n $suite ]]
+	((gen < suite))
+}
