@@ -385,6 +385,33 @@ _launch_in_order() {
 	PATH=$saved_path
 }
 
+@test "_same_text_file: bash fallback compares literally, not as a glob" {
+	# Unquoted, the right side of == would be a pattern and * would
+	# match x: a changed config would look unchanged and not be backed
+	# up.
+	printf '{"a":"x"}\n' > "$TEST_TMP/x"
+	printf '{"a":"*"}\n' > "$TEST_TMP/y"
+	printf '{"a":"?"}\n' > "$TEST_TMP/z"
+	local saved_path=$PATH
+	_path_without_cmp
+	[[ -z $(command -v cmp) ]]
+	run _same_text_file "$TEST_TMP/x" "$TEST_TMP/y"
+	[[ $status -ne 0 ]]
+	run _same_text_file "$TEST_TMP/x" "$TEST_TMP/z"
+	[[ $status -ne 0 ]]
+	: > "$TEST_TMP/e1"
+	: > "$TEST_TMP/e2"
+	_same_text_file "$TEST_TMP/e1" "$TEST_TMP/e2"
+	# Documented: only trailing newlines are ignored.
+	printf 'a\n\n' > "$TEST_TMP/n2"
+	printf 'a' > "$TEST_TMP/n0"
+	_same_text_file "$TEST_TMP/n2" "$TEST_TMP/n0"
+	printf 'a\r\n' > "$TEST_TMP/crlf"
+	run _same_text_file "$TEST_TMP/crlf" "$TEST_TMP/n0"
+	[[ $status -ne 0 ]]
+	PATH=$saved_path
+}
+
 # =============================================================================
 # log_message
 # =============================================================================

@@ -1081,8 +1081,8 @@ cleanup_stale_vm_bundle_images() {
 # The rpm declares it, deb gets it as Essential, but the AppImage
 # cannot declare it and minimal hosts (a stock Fedora container) lack
 # it. Without cmp every launch would look like a change and walk the
-# good copies off the end of the rotation, so skip rotation instead
-# and say so in launcher.log (#997).
+# good copies off the end of the rotation, so _same_text_file falls
+# back to a compare in bash there (#997).
 backup_user_config() {
 	local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/Claude"
 	local backup_dir
