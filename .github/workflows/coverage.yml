@@ -175,11 +175,16 @@ jobs:
         run: |
           mkdir -p coverage
           git diff --unified=0 --no-color HEAD^1 HEAD > coverage/pr.diff
+          # The launcher's suite sources a copy from $TEST_TMP, so kcov's
+          # figures for the tracked file do not reflect its tests.
+          launcher_why='its BATS suite runs a copy from $TEST_TMP that'
+          launcher_why+=' kcov does not attribute to this file'
           python3 tools/coverage-diff.py --diff coverage/pr.diff \
             --cobertura coverage/bats/kcov-merged/cobertura.xml \
             --lcov coverage/c8/lcov.info \
             --scope scripts/ --scope build.sh --scope tools/ \
             --exclude scripts/cowork-fallback/tests/ \
+            --not-measured "scripts/launcher-common.sh=$launcher_why" \
             --json coverage/changed-lines.json \
             --annotations coverage/changed-lines.notices \
             >> "$GITHUB_STEP_SUMMARY"

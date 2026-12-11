@@ -10,7 +10,14 @@ Only lines the coverage tool reports as executable count. A changed line
 that kcov/c8 does not list (a comment, a blank line, a `fi`, the body of
 a heredoc) is neither covered nor uncovered, so it never moves the
 figure. A changed file in scope that no report mentions at all is listed
-separately as "not measured": the tools give no line data for it.
+separately as "not measured": the tools give no line data for it. So is
+a file named with --not-measured, whose figures exist but are known not
+to reflect the tests (scripts/launcher-common.sh: its suite runs a copy
+that kcov attributes to a temp path).
+
+Every claim is about what kcov/c8 recorded, never about which tests
+exist: "no hit recorded" can also mean a test ran the code in a way the
+tool did not attribute to the file.
 
 Informational only, like tools/coverage-summary.sh: any problem becomes
 a line in the report and the exit status is always 0.
@@ -18,10 +25,10 @@ a line in the report and the exit status is always 0.
 Usage:
   coverage-diff.py --diff pr.diff [--cobertura FILE]... [--lcov FILE]...
                    [--scope PREFIX]... [--exclude PREFIX]...
-                   [--root DIR] [--json OUT] [--annotations OUT]
+                   [--not-measured PATH=REASON]... [--root DIR] [--json OUT] [--annotations OUT]
 
 --annotations writes one `::notice` workflow command per run of
-uncovered changed lines (at most 10, GitHub's per-step limit) to OUT;
+changed lines with no recorded hit (at most 10, GitHub's per-step limit) to OUT;
 the workflow cats it so the notices land on the PR's Files tab. Stdout
 stays reserved for the Markdown report.
 """
@@ -153,15 +160,20 @@ def snippet(root, path, number):
     return ""
 
 
-def analyse(changed, cov, scope, exclude):
+def analyse(changed, cov, scope, exclude, not_measured=None):
+    """Return (files, unmeasured); unmeasured is [(path, reason)]."""
+    not_measured = not_measured or {}
     files = []
     unmeasured = []
     for path in sorted(changed):
         if not in_scope(path, scope, exclude):
             continue
+        if path in not_measured:
+            unmeasured.append((path, not_measured[path]))
+            continue
         lines = cov.get(path)
         if lines is None:
-            unmeasured.append(path)
+            unmeasured.append((path, None))
             continue
         executable = sorted(n for n in changed[path] if n in lines)
         covered = [n for n in executable if lines[n] > 0]
@@ -177,8 +189,9 @@ def render(files, unmeasured, notes, root):
     hit = sum(len(f["covered"]) for f in files)
     out = ["## Changed-lines coverage (informational, no threshold)", ""]
     if total:
-        out.append(f"**{hit} of {total} changed executable lines covered "
-                   f"({100 * hit / total:.1f}%).** Lines kcov/c8 do not "
+        out.append(f"**kcov/c8 recorded a hit on {hit} of {total} changed "
+                   f"executable lines ({100 * hit / total:.1f}%).** Lines "
+                   "they do not "
                    "count as executable (comments, blank lines, heredoc "
                    "bodies) are left out.")
     elif not files and not unmeasured:
@@ -187,7 +200,7 @@ def render(files, unmeasured, notes, root):
         out.append("No changed executable lines in the coverage reports.")
     out.append("")
     if files:
-        out += ["| File | Changed | Executable | Covered | Uncovered lines |",
+        out += ["| File | Changed | Executable | Hit | No hit recorded |",
                 "|---|---:|---:|---:|---|"]
         for f in files:
             unc = fmt_runs(f["uncovered"]) if f["uncovered"] else "–"
@@ -196,7 +209,8 @@ def render(files, unmeasured, notes, root):
         out.append("")
         missed = [f for f in files if f["uncovered"]]
         if missed:
-            out += ["<details><summary>Uncovered changed lines</summary>", ""]
+            out += ["<details><summary>Changed lines with no recorded hit"
+                    "</summary>", ""]
             for f in missed:
                 out.append(f"`{f['path']}`")
                 out.append("")
@@ -204,9 +218,16 @@ def render(files, unmeasured, notes, root):
                     out.append(f"- {n}: `{snippet(root, f['path'], n)}`")
                 out.append("")
             out += ["</details>", ""]
-    if unmeasured:
+    nodata = [p for p, why in unmeasured if why is None]
+    if nodata:
         out.append("Changed but not in any coverage report (no line data): "
-                   + ", ".join(f"`{p}`" for p in unmeasured))
+                   + ", ".join(f"`{p}`" for p in nodata))
+        out.append("")
+    known = [(p, why) for p, why in unmeasured if why is not None]
+    if known:
+        out.append("Changed but not measured here:")
+        out.append("")
+        out += [f"- `{p}`: {why}" for p, why in known]
         out.append("")
     for note in notes:
         out.append(f"> {note}")
@@ -221,9 +242,10 @@ def annotations(files):
                 return lines
             end = f",endLine={b}" if b != a else ""
             lines.append(f"::notice file={f['path']},line={a}{end},"
-                         "title=Changed line not covered::"
-                         "No test in the BATS suite or protocol smoke "
-                         "runs this changed line (Coverage workflow).")
+                         "title=No coverage hit recorded::"
+                         "kcov/c8 recorded no hit for this changed line "
+                         "in the BATS suite or protocol smoke runs "
+                         "(Coverage workflow, informational).")
     return lines
 
 
@@ -234,6 +256,10 @@ def main(argv=None):
     ap.add_argument("--lcov", action="append", default=[])
     ap.add_argument("--scope", action="append", default=[])
     ap.add_argument("--exclude", action="append", default=[])
+    ap.add_argument("--not-measured", action="append", default=[],
+                    metavar="PATH=REASON",
+                    help="list PATH as not measured, with REASON, even "
+                         "when a report has figures for it")
     ap.add_argument("--root", default=".")
     ap.add_argument("--json")
     ap.add_argument("--annotations",
@@ -260,7 +286,12 @@ def main(argv=None):
         notes.append("No coverage report was readable, so every changed "
                      "file shows as not measured.")
 
-    files, unmeasured = analyse(changed, cov, args.scope, args.exclude)
+    not_measured = {}
+    for item in args.not_measured:
+        path, _, reason = item.partition("=")
+        not_measured[path] = reason or "excluded from the figures"
+    files, unmeasured = analyse(changed, cov, args.scope, args.exclude,
+                                not_measured)
     sys.stdout.write(render(files, unmeasured, notes, root))
 
     if args.json:
@@ -268,7 +299,11 @@ def main(argv=None):
         hit = sum(len(f["covered"]) for f in files)
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump({"executable": total, "covered": hit,
-                       "files": files, "unmeasured": unmeasured}, fh,
+                       "files": files,
+                       "unmeasured": [p for p, _ in unmeasured],
+                       "not_measured_reasons": {
+                           p: why for p, why in unmeasured if why},
+                       }, fh,
                       indent=2)
     if args.annotations:
         with open(args.annotations, "w", encoding="utf-8") as fh:

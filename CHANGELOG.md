@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 ### Added
 
-- Changed-lines coverage in the `Coverage` workflow: on pull requests, `tools/coverage-diff.py` intersects the PR's diff with the kcov and c8 reports and lists the added or changed executable lines that no test runs, as a job-summary table, up to 10 `::notice` annotations on the Files tab, and `changed-lines.json` in the coverage artifact. Informational like the rest of the workflow: no threshold, the step is `continue-on-error`, and nothing comments on the PR ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+- Changed-lines coverage in the `Coverage` workflow. On pull requests, `tools/coverage-diff.py` intersects the PR's diff with the kcov and c8 reports and lists the added or changed executable lines with no recorded hit. The results appear as a job-summary table, up to 10 `::notice` annotations on the Files tab, and `changed-lines.json` in the coverage artifact. The wording claims only what kcov/c8 recorded. `scripts/launcher-common.sh` is listed as not measured, because its BATS suite runs a copy that kcov attributes to a temp path. It is informational like the rest of the workflow: there is no threshold, the step is `continue-on-error`, and nothing comments on the PR ([#1008](https://github.com/aaddrick/claude-desktop-debian/pull/1008))
 
 
 ## [v3.3.24] — 2026-12-11

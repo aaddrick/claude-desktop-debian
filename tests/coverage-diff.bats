@@ -99,7 +99,7 @@ _run_diff() {
 @test "coverage-diff: totals count only executable changed lines" {
 	_run_diff
 	[[ $status -eq 0 ]]
-	[[ $output == *'**2 of 6 changed executable lines covered (33.3%).**'* ]]
+	[[ $output == *'**kcov/c8 recorded a hit on 2 of 6 changed executable lines (33.3%).**'* ]]
 }
 
 @test "coverage-diff: per-file row separates changed from executable" {
@@ -134,7 +134,7 @@ _run_diff() {
 
 @test "coverage-diff: uncovered lines show an escaped source snippet" {
 	_run_diff
-	[[ $output == *'<summary>Uncovered changed lines</summary>'* ]]
+	[[ $output == *'<summary>Changed lines with no recorded hit</summary>'* ]]
 	# Backticks and pipes from the source must not break the Markdown.
 	[[ $output == *"- 3: \`echo 'missed' \\| x\`"* ]]
 }
@@ -142,7 +142,7 @@ _run_diff() {
 @test "coverage-diff: annotations mark each uncovered run, with endLine for ranges" {
 	_run_diff --annotations "$BATS_TEST_TMPDIR/notices"
 	[[ $status -eq 0 ]]
-	grep -qx '::notice file=scripts/a.sh,line=3,title=Changed line not covered::.*' \
+	grep -qx '::notice file=scripts/a.sh,line=3,title=No coverage hit recorded::.*' \
 		"$BATS_TEST_TMPDIR/notices"
 	grep -q '^::notice file=scripts/b.sh,line=1,' "$BATS_TEST_TMPDIR/notices"
 	grep -q '^::notice file=scripts/b.sh,line=3,' "$BATS_TEST_TMPDIR/notices"
@@ -216,6 +216,42 @@ EOF
 	[[ $output == *'Cobertura report'*'unreadable'* ]]
 }
 
+@test "coverage-diff: notices claim only what kcov recorded" {
+	# A test can run a line through a copy kcov does not attribute to
+	# the file (the launcher suite does), so a notice saying no test
+	# runs it would be false.
+	_run_diff --annotations "$BATS_TEST_TMPDIR/notices"
+	[[ $(grep -c 'recorded no hit for this changed line' \
+		"$BATS_TEST_TMPDIR/notices") -eq 4 ]]
+	[[ $(grep -ci 'no test' "$BATS_TEST_TMPDIR/notices") -eq 0 ]]
+	[[ $output != *'No test'* ]]
+}
+
+@test "coverage-diff: --not-measured lists a file with its reason, not its figures" {
+	_run_diff --not-measured 'scripts/b.sh=suite runs a copy' \
+		--annotations "$BATS_TEST_TMPDIR/notices" \
+		--json "$BATS_TEST_TMPDIR/out.json"
+	[[ $status -eq 0 ]]
+	[[ $output == *'- `scripts/b.sh`: suite runs a copy'* ]]
+	[[ $output != *'| `scripts/b.sh` |'* ]]
+	[[ $output == *'**kcov/c8 recorded a hit on 2 of 4 changed executable lines'* ]]
+	[[ $(grep -c 'file=scripts/b.sh' "$BATS_TEST_TMPDIR/notices") -eq 0 ]]
+	python3 - "$BATS_TEST_TMPDIR/out.json" << 'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d["unmeasured"] == ["scripts/b.sh", "scripts/new.sh"], d
+assert d["not_measured_reasons"] == {"scripts/b.sh": "suite runs a copy"}, d
+PY
+}
+
+@test "coverage-diff: an internal error still exits 0" {
+	# The step is continue-on-error, but the docstring promises the tool
+	# itself never fails it: a write error after the report is caught.
+	_run_diff --json "$BATS_TEST_TMPDIR/no/such/dir/out.json"
+	[[ $status -eq 0 ]]
+	[[ $output == *'coverage-diff.py failed:'* ]]
+}
+
 @test "ci: coverage diff runs on pull requests only and cannot fail the job" {
 	local wf="$BATS_TEST_DIRNAME/../.github/workflows/coverage.yml"
 	awk '/- name: Changed-lines coverage/{f=1} f&&/^      - name: /&&!/Changed-lines/{exit} f' \
@@ -223,6 +259,8 @@ EOF
 	grep -q "if: github.event_name == 'pull_request'" "$BATS_TEST_TMPDIR/step"
 	grep -q 'continue-on-error: true' "$BATS_TEST_TMPDIR/step"
 	grep -q 'tools/coverage-diff.py' "$BATS_TEST_TMPDIR/step"
+	# The launcher's figures are not its tests' coverage (#1008 review).
+	grep -q -- '--not-measured "scripts/launcher-common.sh=' "$BATS_TEST_TMPDIR/step"
 	# HEAD^1 is the PR's base inside the merge commit, so the checkout
 	# needs two commits of history.
 	grep -q 'fetch-depth: 2' "$wf"
