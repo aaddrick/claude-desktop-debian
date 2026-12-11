@@ -365,6 +365,49 @@ async function _on(e,t){await rB();let{yukonSilver:r}=aB();return r?.status===`s
 		"$BUILD/index.chunk-test.js"
 }
 
+# 19.9903.0 shipped bytes for C1 (ERc): a third parameter with a `={}`
+# default, which the two-parameter head rejected and took the tag build
+# red (#1015). A and B are the 1.46388.2 lines; they did not change
+# shape.
+CB_3ARG='function zxn(){return process.platform,Rxn()}
+(0,t.spawn)(e,["-socket",RGt()],{stdio:["pipe","pipe","pipe"]})
+async function ERc(e,t,r={}){return await JH(),ZH().status==="supported"&&(pa((0,n.join)(AZ(),N7t),VB.sha).catch((()=>void 0)),B3?(Q.info("[downloadVM] Download already in progress, waiting..."),CLc?.join(r),B3):DRc()?(ULc(Yl.Ready),!1):(ULc(Yl.Downloading),CLc=ayr("[downloadVM] The download",r),B3=TRc(e,t).then((e=>(ULc(Yl.Ready),e))).catch((e=>{throw ULc(Yl.NotDownloaded),vLc(e)})).finally((()=>{B3=null})),B3))}'
+
+@test "cowork C1: applies to the 19.9903.0 three-parameter head" {
+	_chunk 'index.chunk-test.js' "$CB_3ARG"
+	run patch_cowork_bwrap
+	[[ $status -eq 0 ]]
+	[[ $output == *'C1: blocked foreground VM download when flagged'* ]]
+	grep -qF 'async function ERc(e,t,r={}){/*cowork-bwrap-dl*/if(process.platform==="linux"&&process.env.COWORK_VM_BACKEND==="bwrap"){return!1}return await JH(),ZH().status==="supported"&&(' \
+		"$BUILD/index.chunk-test.js"
+}
+
+@test "cowork C1: three-parameter head is idempotent on re-run" {
+	_chunk 'index.chunk-test.js' "$CB_3ARG"
+	patch_cowork_bwrap
+	local first; first="$(cat "$BUILD/index.chunk-test.js")"
+	run patch_cowork_bwrap
+	[[ $status -eq 0 ]]
+	[[ $output == *'C1: foreground download block already applied'* ]]
+	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$first" ]]
+}
+
+# The same head with a non-empty default. Not a shape upstream has
+# shipped: it is here so the third-parameter allowance stays exactly
+# `,X={}` and cannot be loosened to any third argument unnoticed.
+CB_3ARG_LOOSE='function zxn(){return process.platform,Rxn()}
+(0,t.spawn)(e,["-socket",RGt()],{stdio:["pipe","pipe","pipe"]})
+async function ERc(e,t,r={a:1}){return await JH(),ZH().status==="supported"&&(B3?(Q.info("[downloadVM] Download already in progress, waiting..."),B3):TRc(e,t))}'
+
+@test "cowork C1: third parameter must be a bare {} default" {
+	_chunk 'index.chunk-test.js' "$CB_3ARG_LOOSE"
+	run patch_cowork_bwrap
+	[[ $status -ne 0 ]]
+	[[ $output == *'matched no file'* ]]
+	run grep -qF 'cowork-bwrap-dl' "$BUILD/index.chunk-test.js"
+	[[ $status -ne 0 ]]
+}
+
 @test "cowork C1: still applies to the 1.37937.3 destructure shape" {
 	_chunk 'index.chunk-test.js' "$CB_OLD"
 	run patch_cowork_bwrap

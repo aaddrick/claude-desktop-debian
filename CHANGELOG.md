@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- Builds against official 19.9903.0 work again. That release added a third parameter to the VM-image download function, so the `COWORK_VM_BACKEND=bwrap` patch's download anchor matched nothing and the deb, RPM and AppImage builds failed at the patch stage ([#1016](https://github.com/aaddrick/claude-desktop-debian/pull/1016))
+
 ## [v3.3.23] — 2026-12-09
 
 ### Added
