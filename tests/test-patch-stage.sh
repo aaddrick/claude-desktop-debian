@@ -18,7 +18,8 @@
 #      host's, so they are not ours to parse. A changed file this Node
 #      cannot read fails as unverifiable: since 4.4212.0 the patched
 #      chunk uses `await using`, so run on Node 24+ (Electron 44's)
-#   3. each injected marker survives the repack
+#   3. each injected marker is absent from the pristine bundle and
+#      survives the repack
 #   4. a second pass is a no-op per patch and leaves the asar
 #      byte-identical
 #
@@ -56,6 +57,11 @@ _check() {
 		echo "  [FAIL] $label"
 		_fail_count=$((_fail_count + 1))
 	fi
+}
+
+# True when no file under $2 contains the fixed string $1.
+_lacks_marker() {
+	! grep -rqF -- "$1" "$2"
 }
 
 # Fetch and unpack the pinned official .deb into $1/resources.
@@ -189,10 +195,14 @@ main() {
 	_parse_check_changed "$tmp/pristine" "$tmp/verify"
 
 	# --- injected markers must survive the repack -------------------------
+	# A marker proves nothing if the pristine bundle already has it,
+	# so each is checked absent before patching and present after.
 	echo '=== marker check ==='
 	local marker
 	for marker in '/*cowork-bwrap-spawn*/' '/*cowork-bwrap-dl*/' \
-		'CLAUDE_TRAY_USE_DARK_ICON' 'XDG_CURRENT_DESKTOP'; do
+		'CLAUDE_TRAY_USE_DARK_ICON' 'includes("kde")?('; do
+		_check "marker absent before patching: $marker" \
+			_lacks_marker "$marker" "$tmp/pristine/.vite/build"
 		_check "marker present: $marker" \
 			grep -rqF -- "$marker" "$tmp/verify/.vite/build"
 	done
