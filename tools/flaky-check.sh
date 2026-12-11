@@ -40,7 +40,8 @@
 # Sourced by: tests/flaky-check.bats (for the parse/diff helpers)
 #===============================================================================
 
-FLAKY_DEFAULT='baseline,reverse,shuffle,tz-east,tz-west,locale-c,umask-077,space-paths,clean-env,session-env'
+FLAKY_DEFAULT='baseline,reverse,shuffle,tz-east,tz-west,locale-c'
+FLAKY_DEFAULT+=',umask-077,space-paths,clean-env,session-env'
 
 # All conditions, with what each varies. `isolate` runs every test on its own
 # (one bats process per test), which finds tests that only pass after an
@@ -212,7 +213,7 @@ _flaky_run() {
 	local cond=$1 run=$2
 	shift 2
 	local -a files=("$@") env_cmd=(env) bats_args=()
-	local pre='' xml="$out/junit/$run.xml" log="$out/logs/$run.log"
+	local xml="$out/junit/$run.xml" log="$out/logs/$run.log"
 
 	case $cond in
 		baseline) ;;
@@ -245,7 +246,7 @@ _flaky_run() {
 			fi
 			env_cmd+=(LC_ALL=tr_TR.UTF-8 LANG=tr_TR.UTF-8)
 			;;
-		umask-077) pre='umask 077' ;;
+		umask-077) ;;
 		space-paths)
 			local sp="$out/space dir/run $run"
 			mkdir -p "$sp/tmp" "$sp/home"
@@ -274,7 +275,7 @@ _flaky_run() {
 	esac
 
 	(
-		[[ -n $pre ]] && eval "$pre"
+		[[ $cond == umask-077 ]] && umask 077
 		"${env_cmd[@]}" "${_flaky_bats_cmd[@]}" "${bats_args[@]}" \
 			--formatter junit "${files[@]}" > "$xml" 2> "$log"
 	) || true
@@ -326,6 +327,24 @@ _flaky_isolate() {
 }
 
 #--- Containers ---------------------------------------------------------------
+
+# Prints, as uid:gid, who must own the container's work tree for the
+# invoking user to own it on the host. $1 = the engine. A rootless engine
+# (podman as a user, rootless Docker) maps the container's root to the
+# invoking user, so that is 0:0; chowning to the caller's own uid there
+# would land on a subordinate id instead. Rootful Docker shares the
+# host's ids, where 0:0 would leave a root-owned tree the caller cannot
+# delete, so it is the caller's uid:gid.
+_flaky_owner() {
+	local engine=$1
+	if [[ ${engine##*/} == podman ]] \
+		|| "$engine" info --format '{{.SecurityOptions}}' 2> /dev/null \
+			| grep -q rootless; then
+		echo 0:0
+	else
+		echo "$(id -u):$(id -g)"
+	fi
+}
 
 # Run the baseline inside a container. $1 = SPEC (IMAGE[:root|:user][+pkg]).
 _flaky_container() {
@@ -388,19 +407,24 @@ args=()
 if [ "$FLAKY_USER" = user ]; then
 	useradd -m flaky 2> /dev/null || true
 	chown -R flaky /w
-	su flaky -c "cd /w/src && bats ${args[*]} --formatter junit $(printf '%q ' "${files[@]}")" \
-		> /w/result.xml 2> /w/stderr.log
+	cmd="cd /w/src && bats ${args[*]} --formatter junit"
+	cmd+=" $(printf '%q ' "${files[@]}")"
+	su flaky -c "$cmd" > /w/result.xml 2> /w/stderr.log
 else
 	bats "${args[@]}" --formatter junit "${files[@]}" > /w/result.xml \
 		2> /w/stderr.log
 fi
 bats --version > /w/bats-version 2>&1
-# Hand the tree back to the container's root, which is the invoking user
-# under rootless podman, so the host can delete it afterwards.
-chown -R 0:0 /w 2> /dev/null
+# Hand the tree back to the invoking user so the host can delete it
+# afterwards. FLAKY_OWNER is that user as the container sees it: see
+# _flaky_owner.
+chown -R "$FLAKY_OWNER" /w 2> /dev/null
 exit 0
 INNER
+	local owner
+	owner=$(_flaky_owner "$engine")
 	"$engine" run --rm -e FLAKY_USER="$user" -e FLAKY_JOBS="$ctr_jobs" \
+		-e FLAKY_OWNER="$owner" \
 		-v "$work:/w:Z" "$image" \
 		bash /w/inner.sh > "$out/logs/$run.log" 2>&1 || true
 	cp "$work/result.xml" "$out/junit/$run.xml" 2> /dev/null || :
@@ -440,7 +464,10 @@ main() {
 			--compare) compare=true; shift ;;
 			--strict) strict=true; shift ;;
 			--list) flaky_conditions; return 0 ;;
-			-h | --help) sed -n '2,/^#====/p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; return 0 ;;
+			-h | --help)
+				sed -n '2,/^#====/p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+				return 0
+				;;
 			-*) echo "unknown option: $1" >&2; return 1 ;;
 			*) files+=("$(readlink -f "$1")"); shift ;;
 		esac

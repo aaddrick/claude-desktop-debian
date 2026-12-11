@@ -80,6 +80,10 @@ jobs:
             image: ubuntu:24.04
           - name: ubuntu-26.04-root
             image: ubuntu:26.04
+          # fedora:latest is deliberate: it tracks the newest Fedora,
+          # where missing packages (diffutils, util-linux) first show,
+          # so its results can shift when Fedora releases. The job is
+          # informational, so a shift is a finding, not a broken build.
           - name: fedora-root
             image: fedora:latest
     steps:

@@ -181,3 +181,62 @@ EOF
 			|| { echo "unhandled: $cond"; return 1; }
 	done < <(flaky_conditions | grep -E '^[a-z]')
 }
+
+# A fake engine whose `info` prints $1 as its security options.
+_fake_engine() {
+	local dir="$BATS_TEST_TMPDIR/engine-$2"
+	mkdir -p "$dir"
+	printf '#!/bin/sh\n[ "$1" = info ] && echo %q\n' "$1" > "$dir/$2"
+	chmod +x "$dir/$2"
+	echo "$dir/$2"
+}
+
+@test "owner: podman maps the container's root to the caller" {
+	run _flaky_owner "$(_fake_engine '' podman)"
+	[[ $output == 0:0 ]]
+}
+
+@test "owner: rootless Docker maps the container's root to the caller" {
+	run _flaky_owner "$(_fake_engine '[name=seccomp name=rootless]' docker)"
+	[[ $output == 0:0 ]]
+}
+
+@test "owner: rootful Docker hands the tree to the caller's uid:gid" {
+	run _flaky_owner "$(_fake_engine '[name=seccomp,profile=builtin]' docker)"
+	[[ $output == "$(id -u):$(id -g)" ]]
+}
+
+@test "container: the work tree is chowned to the owner the engine needs" {
+	local fake
+	fake=$(_fake_engine '[name=seccomp]' docker)
+	# Record the run's arguments and the inner script it was given.
+	cat >> "$fake" <<-'EOF'
+		[ "$1" = run ] || exit 0
+		printf '%s\n' "$@" > "$FAKE_LOG"
+		for a; do case $a in *:/w:Z) cp "${a%%:/w:Z}/inner.sh" "$FAKE_LOG.inner" ;; esac; done
+	EOF
+	export FAKE_LOG="$BATS_TEST_TMPDIR/run.log"
+	out="$BATS_TEST_TMPDIR/out" repo="$BATS_TEST_TMPDIR/repo" jobs=1
+	files=("$repo/tests/a.bats")
+	mkdir -p "$out/logs" "$out/junit" "$repo/tests"
+	: > "${files[0]}"
+	# The engine lookup finds only the fake (`engine` is local there).
+	command() { [[ $2 == docker ]] && echo "$fake"; [[ $2 == docker ]]; }
+	run _flaky_container ubuntu:24.04
+	grep -qx "FLAKY_OWNER=$(id -u):$(id -g)" "$FAKE_LOG"
+	grep -qF 'chown -R "$FLAKY_OWNER" /w' "$FAKE_LOG.inner"
+	! grep -q 'chown -R 0:0' "$FAKE_LOG.inner"
+}
+
+@test "umask-077 runs under umask 077 without eval" {
+	! grep -nE '\beval\b' "$BATS_TEST_DIRNAME/../tools/flaky-check.sh"
+	local f="$BATS_TEST_TMPDIR/u.bats"
+	printf '%s\n' '@test "umask" { [ "$(umask)" = 0077 ]; }' > "$f"
+	out="$BATS_TEST_TMPDIR/out" seed=1 jobs=1
+	mkdir -p "$out/junit" "$out/logs"
+	_flaky_bats_cmd=(bats)
+	_flaky_run umask-077 r1 "$f"
+	[[ $(cat "$out/r1.tsv") == *$'\tpass' ]]
+	_flaky_run baseline r2 "$f"
+	[[ $(cat "$out/r2.tsv") == *$'\tfail' ]]
+}
