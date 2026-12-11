@@ -177,3 +177,45 @@ mt.write_reports([{"name": "x", "target": "x.sh", "seconds": 1,
 		"$BATS_TEST_DIRNAME/../tools/mutation-targets.conf"
 }
 
+
+@test "mutation-test: dropping ! keeps the text before if" {
+	run _mt_py '
+_, ms = mt.generate("f() {\n\ta; if ! x; then :; fi\n\telse if ! y; then :; fi\n}\n")
+for m in ms:
+    if m["op"] == "negate if":
+        print(m["mutated"])'
+	[[ $status -eq 0 ]]
+	[[ $output == *'a; if x; then :; fi'* ]]
+	[[ $output == *'else if y; then :; fi'* ]]
+	[[ $output != *'aif'* && $output != *'elseif'* ]]
+}
+
+@test "mutation-test: a here-string is not a heredoc" {
+	# <<< has no body; reading it as <<WORD made every later line JS
+	# up to a line equal to the word.
+	run _mt_py '
+_, ms = mt.generate("f() {\n\tread v <<< hello\n\t[[ $v == a ]] && z=1\n}\nhello\n")
+print(sorted({(m["line"], m["kind"]) for m in ms}))'
+	[[ $status -eq 0 ]]
+	[[ $output == *"(3, 'sh')"* ]]
+	[[ $output != *"'js'"* ]]
+}
+
+@test "mutation-test: run_tests reaps the test's process group" {
+	# A test that leaves a background child behind (as a mutant that
+	# drops a cleanup line would) must not outlive the run.
+	local bin="$BATS_TEST_TMPDIR/bin"
+	mkdir -p "$bin"
+	printf '#!/bin/sh\nsleep 300 &\necho $! > "%s/child"\nexit 0\n' \
+		"$BATS_TEST_TMPDIR" > "$bin/bats"
+	chmod +x "$bin/bats"
+	BATS="$bin/bats" run _mt_py '
+print(mt.run_tests(sys.argv[1], ["t.bats"], None, 30, sys.argv[1]))' \
+		"$BATS_TEST_TMPDIR"
+	[[ $status -eq 0 ]]
+	[[ $output == *survived* ]]
+	local pid; pid=$(cat "$BATS_TEST_TMPDIR/child")
+	sleep 0.2
+	run kill -0 "$pid"
+	[[ $status -ne 0 ]]
+}

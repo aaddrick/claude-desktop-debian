@@ -56,7 +56,8 @@ STRUCTURAL = re.compile(
 CONTINUES = re.compile(r"(\\|\||&&|\|\||\(|\{|\bdo|\bthen|\bin|;)\s*$")
 # The previous line continues onto this one (a block opener does not).
 CONTINUED = re.compile(r"(\\|\||&&|\|\|)\s*$")
-HEREDOC = re.compile(r"<<(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
+# Not a here-string (<<<): that has no body to skip.
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 FUNC_START = re.compile(r"^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*\(\)\s*\{")
 
 
@@ -108,8 +109,7 @@ def sh_mutants(line, prev):
         m = re.search(rf"(?:^\s*|;\s*|\bthen\s+|\belse\s+){kw} (! )?", code)
         if m:
             if m.group(1):
-                yield (f"negate {kw}", code[:m.start()] + f"{kw} " +
-                       code[m.end():])
+                yield (f"negate {kw}", code[:m.start(1)] + code[m.end():])
             else:
                 yield (f"negate {kw}", code[:m.end()] + "! " +
                        code[m.end():])
@@ -287,6 +287,13 @@ def copy_tree(root, dest):
         shutil.copytree(root, dest, dirs_exist_ok=True, symlinks=True)
 
 
+def _kill_group(pgid):
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass  # the group already exited
+
+
 def run_tests(copy, tests, flt, timeout, tmp, count=False):
     """Run the covering tests. Returns killed|survived|timeout, or with
     count=True a (status, number_of_tests_run) pair for the baseline."""
@@ -300,9 +307,12 @@ def run_tests(copy, tests, flt, timeout, tmp, count=False):
         out, _ = proc.communicate(timeout=timeout)
         status = "killed" if proc.returncode else "survived"
     except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
+        _kill_group(proc.pid)
         proc.communicate()
         return ("timeout", 0) if count else "timeout"
+    # A mutant that drops a cleanup line can leave a test's background
+    # children running; they would load every later run.
+    _kill_group(proc.pid)
     if not count:
         return status
     plan = re.search(rb"^1\.\.(\d+)$", out or b"", re.M)
