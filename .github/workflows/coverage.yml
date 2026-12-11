@@ -177,7 +177,7 @@ jobs:
           git diff --unified=0 --no-color HEAD^1 HEAD > coverage/pr.diff
           # The launcher's suite sources a copy from $TEST_TMP, so kcov's
           # figures for the tracked file do not reflect its tests.
-          launcher_why='its BATS suite runs a copy from $TEST_TMP that'
+          launcher_why='its BATS suite runs a copy from a temp dir that'
           launcher_why+=' kcov does not attribute to this file'
           python3 tools/coverage-diff.py --diff coverage/pr.diff \
             --cobertura coverage/bats/kcov-merged/cobertura.xml \
