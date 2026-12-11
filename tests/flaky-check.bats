@@ -262,3 +262,17 @@ _fake_engine() {
 	[[ $status -eq 1 ]]
 	[[ $output == *'--seed needs a value'* ]]
 }
+
+@test "reverse and shuffle run every file, reverse in reverse order" {
+	local a="$BATS_TEST_TMPDIR/a.bats" b="$BATS_TEST_TMPDIR/b.bats"
+	printf '%s\n' '@test "in a" { true; }' > "$a"
+	printf '%s\n' '@test "in b" { true; }' > "$b"
+	out="$BATS_TEST_TMPDIR/out" seed=1 jobs=1
+	mkdir -p "$out/junit" "$out/logs"
+	: > "$out/skipped"
+	_flaky_bats_cmd=(bats)
+	_flaky_run reverse rev "$a" "$b"
+	[[ $(cut -f2 "$out/rev.tsv" | paste -sd,) == 'in b,in a' ]]
+	_flaky_run shuffle shuf "$a" "$b"
+	[[ $(cut -f2 "$out/shuf.tsv" | sort | paste -sd,) == 'in a,in b' ]]
+}
