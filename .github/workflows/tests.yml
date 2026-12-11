@@ -53,6 +53,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bats nodejs
 
+      - name: Generate tr_TR locale for the #997 tests
+        # The dotted-I tests in detect-host.bats and launcher-common.bats
+        # skip when tr_TR.UTF-8 is missing, and the runner image ships
+        # without it. Generating it here makes them run in CI.
+        run: sudo locale-gen tr_TR.UTF-8
+
       - name: Run BATS test suite
         env:
           # Scoped to this step: `gh label list` is the whole use, and

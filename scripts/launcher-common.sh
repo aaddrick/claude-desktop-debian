@@ -72,6 +72,15 @@ log_message() {
 	echo "$msg" >> "$log_file"
 }
 
+# Print $1 lowercased by ASCII rules only (#997). ${var,,} follows the
+# locale, and under tr_TR/az_AZ an uppercase I lowercases to dotless ı,
+# so NIRI became nırı and missed *niri*. The local LC_ALL=C makes bash
+# re-read the locale for this function's body only.
+_ascii_lower() {
+	local LC_ALL=C
+	printf '%s' "${1,,}"
+}
+
 # Log the session/IME environment vars that drive display and input
 # decisions, so bug reports include enough context to reason about
 # them without round-trip env-dump requests (#548).
@@ -146,8 +155,8 @@ detect_display_backend() {
 	# *glob* substring match handles this.
 	if [[ $is_wayland == true && $use_x11_on_wayland == true \
 		&& $wayland_override != '0' ]]; then
-		local desktop="${XDG_CURRENT_DESKTOP:-}"
-		desktop="${desktop,,}"
+		local desktop
+		desktop=$(_ascii_lower "${XDG_CURRENT_DESKTOP:-}")
 
 		if [[ -n "${NIRI_SOCKET:-}" || "$desktop" == *niri* ]]; then
 			log_message "Niri detected - forcing native Wayland"
@@ -1782,8 +1791,9 @@ setup_tray_icon_env() {
 		return 0
 	fi
 
-	local desktop="${XDG_CURRENT_DESKTOP:-}"
-	[[ ${desktop,,} == *cinnamon* ]] || return 0
+	local desktop
+	desktop=$(_ascii_lower "${XDG_CURRENT_DESKTOP:-}")
+	[[ $desktop == *cinnamon* ]] || return 0
 
 	if ! command -v gsettings &>/dev/null; then
 		return 0

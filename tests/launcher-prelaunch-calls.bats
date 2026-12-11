@@ -444,6 +444,9 @@ command_words() {
 	local common="${SCRIPT_DIR}/../scripts/launcher-common.sh"
 	local -A shell_words=() provided=()
 	local word script checked=0 offenders=''
+	# The assignment regex below uses [A-Za-z] ranges, which follow the
+	# collation order of the locale; pin C so they mean ASCII (#997).
+	local LC_ALL=C
 	while read -r word; do
 		shell_words[$word]=1
 	done < <(compgen -k; compgen -b)

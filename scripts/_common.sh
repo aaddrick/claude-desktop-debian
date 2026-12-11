@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 #===============================================================================
 # Common shell utilities: logging, command checks, checksum verification,
-# asar resolution.
+# asar resolution, ASCII-only lowercasing.
 #
 # Sourced by: build.sh, tools/patch-necessity-audit.sh,
 #             tests/test-patch-stage.sh, tests/test-artifact-common.sh
@@ -17,6 +17,15 @@ check_command() {
 		echo "$1 found"
 		return 0
 	fi
+}
+
+# Print $1 lowercased by ASCII rules only (#997). ${var,,} follows the
+# locale: under tr_TR/az_AZ an uppercase I lowercases to dotless ı, so
+# --build APPIMAGE became appımage and failed validation. The local
+# LC_ALL=C makes bash re-read the locale for this function's body only.
+ascii_lower() {
+	local LC_ALL=C
+	printf '%s' "${1,,}"
 }
 
 section_header() {

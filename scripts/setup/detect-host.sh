@@ -3,7 +3,8 @@
 # Host detection and argument parsing: architecture, distro, requirements,
 # CLI flag processing.
 #
-# Sourced by: build.sh
+# Sourced by: build.sh (after scripts/_common.sh: section_header,
+#             ascii_lower)
 # Sourced globals: (none read on entry)
 # Modifies globals:
 #   architecture, distro_family, original_user, original_home, project_root,
@@ -196,9 +197,9 @@ parse_arguments() {
 	source_dir="${source_dir:-$project_root}"
 
 	# Validate arguments
-	build_format="${build_format,,}"
-	cleanup_action="${cleanup_action,,}"
-	architecture="${architecture,,}"
+	build_format=$(ascii_lower "$build_format")
+	cleanup_action=$(ascii_lower "$cleanup_action")
+	architecture=$(ascii_lower "$architecture")
 
 	if [[ ! -d $source_dir ]]; then
 		echo "Error: --source-dir path does not exist: $source_dir" >&2
