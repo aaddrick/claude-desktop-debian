@@ -58,6 +58,11 @@ _check() {
 	fi
 }
 
+# True when no file under $2 contains the fixed string $1.
+_lacks_marker() {
+	! grep -rqF -- "$1" "$2"
+}
+
 # Fetch and unpack the pinned official .deb into $1/resources.
 _stage_official() {
 	local dest="$1"
@@ -189,10 +194,16 @@ main() {
 	_parse_check_changed "$tmp/pristine" "$tmp/verify"
 
 	# --- injected markers must survive the repack -------------------------
+	# A marker only proves something if the pristine bundle lacks it:
+	# XDG_CURRENT_DESKTOP stood in for quick-window here while upstream
+	# already shipped it in three chunks, so it passed with no patch at
+	# all. Each marker is checked absent before and present after.
 	echo '=== marker check ==='
 	local marker
 	for marker in '/*cowork-bwrap-spawn*/' '/*cowork-bwrap-dl*/' \
-		'CLAUDE_TRAY_USE_DARK_ICON' 'XDG_CURRENT_DESKTOP'; do
+		'CLAUDE_TRAY_USE_DARK_ICON' 'includes("kde")?('; do
+		_check "marker absent before patching: $marker" \
+			_lacks_marker "$marker" "$tmp/pristine/.vite/build"
 		_check "marker present: $marker" \
 			grep -rqF -- "$marker" "$tmp/verify/.vite/build"
 	done

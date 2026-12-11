@@ -49,7 +49,7 @@ patch_tray_icon_env_override() {
 		|| return 1
 
 	# Anchored on the two stable icon literals (developer strings
-	# survive minification); the DE-detector and electron identifiers
+	# survive minification); the DE-detector callee and the theme chain
 	# are captured, not hardcoded — they change every release
 	# (docs/learnings/patching-minified-js.md). Whitespace-tolerant so
 	# the same anchor matches beautified reference bundles.
@@ -136,7 +136,7 @@ if (seen.length) {
 //     ?"TrayIconLinux-Dark.png":"TrayIconLinux.png"
 // The detector callee tolerates the bundler indirect-call shape
 // ((0,i.oPe)()) AND a plain property chain (p.lt()), the same latitude
-// the electron handle has always had — both are real minifier artifacts
+// the theme chain has always had — both are real minifier artifacts
 // post-code-split (the quick-window patch hit the exports.mainWindow
 // rename the same way). The asymmetry was the #820 mispatch: against
 // 1.26832.0's p.lt() the match started at `lt`, the `p.` stayed in the
