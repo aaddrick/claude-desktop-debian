@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- The unit tests no longer fail when the developer's shell exports one of the launcher's own `CLAUDE_*` settings. With `CLAUDE_DISABLE_GPU=1` exported, seven launcher tests failed (XRDP detection, the minimal-argv default and `log_session_env`) because their `setup()` cleared the display variables but not the launcher's own settings. The launcher and doctor test files now clear every user-facing `CLAUDE_*` setting the scripts read, so a run depends only on the test's own fixtures ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 ## [v3.3.24] — 2026-12-11
 
 ### Fixed

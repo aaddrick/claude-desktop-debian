@@ -27,6 +27,13 @@ setup() {
 	unset CLAUDE_GTK_IM_MODULE
 	unset CLAUDE_PASSWORD_STORE
 	unset CLAUDE_TRAY_USE_DARK_ICON
+	unset CLAUDE_DISABLE_GPU
+	unset CLAUDE_FORCE_SANDBOX
+	# Retired 2.x knobs that _check_legacy_env still warns about.
+	unset CLAUDE_TITLEBAR_STYLE
+	unset CLAUDE_MENU_BAR
+	unset CLAUDE_KEEP_AWAKE
+	unset CLAUDE_QUIT_ON_CLOSE
 	unset _DOCTOR_SECRET_BACKEND
 	unset _DOCTOR_USERNS_PATH
 	unset _DOCTOR_DEB_ELECTRON

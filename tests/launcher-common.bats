@@ -60,6 +60,9 @@ setup() {
 	unset CLAUDE_GTK_IM_MODULE
 	unset CLAUDE_PASSWORD_STORE
 	unset CLAUDE_TRAY_USE_DARK_ICON
+	unset CLAUDE_DISABLE_GPU
+	unset CLAUDE_KEEP_AWAKE
+	unset CLAUDE_QUIT_ON_CLOSE
 	# Keep the host's /usr/libexec/qemu-kvm (EL) out of setup_electron_env.
 	export _CLAUDE_QEMU_KVM="$TEST_TMP/no-qemu-kvm"
 	# Keep the host's userns sysctls out of the AppImage sandbox decision
