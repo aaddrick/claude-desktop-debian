@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- `tools/coverage-diff.py` (the `Coverage` workflow's changed-lines report) no longer drops non-ASCII file names (git quotes them), no longer reads an added line starting with `++ ` as a new file, keeps the report when an LCOV file is not UTF-8, escapes file names in the summary and the `::notice` lines, and exits 0 on bad arguments too ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+- `tools/mutation-test.py` kills each test's process group after every run, so a mutant that drops a cleanup line no longer leaves processes behind, and a group that already exited no longer crashes the run and loses every report. The "drop `!`" mutant keeps the text before `if`, and a here-string (`<<<`) is no longer read as a heredoc ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+- `tools/flaky-check.sh` lists a condition whose bats run produced no results as skipped instead of dropping it (which could report "no flips"), and an option given without its value is an error instead of an endless loop ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+- `tools/anchor-fuzz.sh` reports a patch whose sites no oracle checked as `?` instead of `ok`, so a stale site map cannot pass the identity row. A patch that deletes its own file is `CORRUPT`, and an oracle that throws marks one cell instead of ending the run ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 ## [v3.3.25] — 2026-12-11
 
 ### Added
