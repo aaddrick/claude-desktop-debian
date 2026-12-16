@@ -517,6 +517,49 @@ async function ERc(e,t,r={a:1}){return await JH(),ZH().status==="supported"&&(B3
 	[[ $status -ne 0 ]]
 }
 
+# 19.28495.1 shipped bytes for C1 (Jqc): the second parameter gained a
+# `=new AbortController` default, which the head rejected and took the
+# tag build red (#1021). A and B are the 1.46388.2 lines; they did not
+# change shape.
+CB_ABORT='function zxn(){return process.platform,Rxn()}
+(0,t.spawn)(e,["-socket",RGt()],{stdio:["pipe","pipe","pipe"]})
+async function Jqc(e,t=new AbortController,r={}){if(await mU(),gU().status!=="supported")return!1;if(Sa((0,n.join)(rX(),x9t),FH.sha).catch((()=>void 0)),B3)return Q.info("[downloadVM] Download already in progress, waiting..."),GKc?.join(r),B3;if(Yqc())return dqc(iu.Ready),!1;dqc(iu.Downloading);let i=QQn("[downloadVM] The download",r);return t.signal.addEventListener("abort",(()=>i.join())),GKc=i,B3=qqc(e,t).then((e=>(dqc(iu.Ready),e))).catch((e=>{throw dqc(iu.NotDownloaded),BKc(e)})).finally(gKc(t)).finally((()=>{B3=null})),B3}'
+
+@test "cowork C1: applies to the 19.28495.1 AbortController head" {
+	_chunk 'index.chunk-test.js' "$CB_ABORT"
+	run patch_cowork_bwrap
+	[[ $status -eq 0 ]]
+	[[ $output == *'C1: blocked foreground VM download when flagged'* ]]
+	grep -qF 'async function Jqc(e,t=new AbortController,r={}){/*cowork-bwrap-dl*/if(process.platform==="linux"&&process.env.COWORK_VM_BACKEND==="bwrap"){return!1}if(await mU(),' \
+		"$BUILD/index.chunk-test.js"
+}
+
+@test "cowork C1: AbortController head is idempotent on re-run" {
+	_chunk 'index.chunk-test.js' "$CB_ABORT"
+	patch_cowork_bwrap
+	local first; first="$(cat "$BUILD/index.chunk-test.js")"
+	run patch_cowork_bwrap
+	[[ $status -eq 0 ]]
+	[[ $output == *'C1: foreground download block already applied'* ]]
+	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$first" ]]
+}
+
+# The same head with another second-parameter default. Not a shape
+# upstream has shipped: it is here so the allowance stays exactly
+# `=new AbortController` and cannot be loosened to any default unnoticed.
+CB_ABORT_LOOSE='function zxn(){return process.platform,Rxn()}
+(0,t.spawn)(e,["-socket",RGt()],{stdio:["pipe","pipe","pipe"]})
+async function Jqc(e,t=null,r={}){if(await mU(),gU().status!=="supported")return!1;if(B3)return Q.info("[downloadVM] Download already in progress, waiting..."),B3;return qqc(e,t)}'
+
+@test "cowork C1: second parameter default must be new AbortController" {
+	_chunk 'index.chunk-test.js' "$CB_ABORT_LOOSE"
+	run patch_cowork_bwrap
+	[[ $status -ne 0 ]]
+	[[ $output == *'matched no file'* ]]
+	run grep -qF 'cowork-bwrap-dl' "$BUILD/index.chunk-test.js"
+	[[ $status -ne 0 ]]
+}
+
 @test "cowork C1: still applies to the 1.37937.3 destructure shape" {
 	_chunk 'index.chunk-test.js' "$CB_OLD"
 	run patch_cowork_bwrap

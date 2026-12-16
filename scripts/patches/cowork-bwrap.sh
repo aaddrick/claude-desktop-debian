@@ -97,8 +97,12 @@ _CB_Q='[`"'"'"']'
 #
 # The head admits an optional third parameter. 19.9903.0 added one, an
 # options object with a `={}` default, and the old two-parameter head
-# matched nothing (#1015).
-_CB_C1_HEAD='async function\s+[\w$]+\([\w$]+,[\w$]+(?:,[\w$]+=\{\})?\)\{'
+# matched nothing (#1015). 19.28495.1 then gave the second parameter a
+# `=new AbortController` default, and the head matched nothing again
+# (#1021). Both defaults are spelled out as literals, not as any
+# default, so a new parameter shape still stops the build.
+_CB_C1_HEAD='async function\s+[\w$]+\([\w$]+,[\w$]+'
+_CB_C1_HEAD+='(?:=new AbortController)?(?:,[\w$]+=\{\})?\)\{'
 _CB_C1_MARKER='(?:/\*cowork-bwrap-dl\*/if\([^{}]*\)\{return!1\})?'
 _CB_C1_BODY='(?:[^{}]|\{yukonSilver:[\w$]+\}){0,240}?'
 _CB_C1_TAIL='\[downloadVM\] Download already in progress'
@@ -304,7 +308,7 @@ if (codeB.includes('/*cowork-bwrap-spawn*/')) {
 // — the literal is the binding, not the guard.
 const dlSrc =
     String.raw`(async function\s+[\w$]+\([\w$]+,[\w$]+` +
-    String.raw`(?:,[\w$]+=\{\})?\)\{)` +
+    String.raw`(?:=new AbortController)?(?:,[\w$]+=\{\})?\)\{)` +
     String.raw`((?:[^{}]|\{yukonSilver:[\w$]+\}){0,240}?` +
     String.raw`\[downloadVM\] Download already in progress)`;
 const dlRe = new RegExp(dlSrc);
