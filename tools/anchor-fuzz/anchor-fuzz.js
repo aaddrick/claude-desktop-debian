@@ -361,7 +361,9 @@ function fuzzOne(o, bundle, sites, variant, patch, vFiles, vAsts) {
             try {
                 res = spec.oracle(vSrc, oSrc, vAst, oAst);
             } catch (e) {
-                // One oracle bug is one '?' cell, not a lost run.
+                // One oracle bug costs one cell, not the run: an
+                // 'error' site, so ORACLE ('?'), or MISAPPLY when the
+                // patch changed bytes the stray check can't account for.
                 res = [{ name: 'oracle', state: 'error',
                     why: `oracle threw: ${e.message}` }];
             }
