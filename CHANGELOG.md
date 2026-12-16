@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+## [v3.3.26] — 2026-12-16
+
 ### Fixed
 
 - Builds against official 19.28495.1 work again. That release gave the VM-image download function's second parameter a `new AbortController` default, so the `COWORK_VM_BACKEND=bwrap` patch's download anchor matched nothing and the deb, RPM and AppImage builds failed at the patch stage ([#1021](https://github.com/aaddrick/claude-desktop-debian/issues/1021))
