@@ -288,6 +288,10 @@ function classify(rec) {
     if (rec.rc !== 0) return 'FAIL';
     if (rec.corrupt) return 'CORRUPT';
     if (rec.stray) return 'MISAPPLY';
+    // No site checked means no oracle looked at the output: a stale
+    // site map (an anchor the fuzzer no longer finds) must not read as
+    // OK, or a patch that warns and changes nothing passes identity.
+    if (rec.sites.length === 0) return 'ORACLE';
     const states = rec.sites.map((s) => s.state);
     if (states.includes('wrong')) return 'MISAPPLY';
     if (states.includes('error')) return 'ORACLE';
@@ -340,6 +344,10 @@ function fuzzOne(o, bundle, sites, variant, patch, vFiles, vAsts) {
             if (!own.includes(f)) strays.push(`${f} changed`);
         }
         for (const f of own) {
+            if (!after.has(f)) {
+                rec.corrupt = `${f}: removed by the patch`;
+                return rec;
+            }
             const oSrc = after.get(f).toString();
             const vSrc = vText(f);
             const err = oSrc === vSrc ? null : parseError(oSrc);
@@ -349,7 +357,16 @@ function fuzzOne(o, bundle, sites, variant, patch, vFiles, vAsts) {
             }
             const vAst = vAsts(f);
             const oAst = oSrc === vSrc ? vAst : parse(oSrc);
-            const res = spec.oracle(vSrc, oSrc, vAst, oAst);
+            let res;
+            try {
+                res = spec.oracle(vSrc, oSrc, vAst, oAst);
+            } catch (e) {
+                // One oracle bug costs one cell, not the run: an
+                // 'error' site, so ORACLE ('?'), or MISAPPLY when the
+                // patch changed bytes the stray check can't account for.
+                res = [{ name: 'oracle', state: 'error',
+                    why: `oracle threw: ${e.message}` }];
+            }
             for (const r of res) {
                 rec.sites.push({ file: f, name: r.name, state: r.state,
                     why: r.why });

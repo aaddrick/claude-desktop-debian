@@ -16,6 +16,9 @@ setup() {
 		[[ -x $BATS ]] || BATS="$BATS_ROOT/bin/bats"
 	fi
 	export BATS
+	# The tests import tools/mutation-test.py; keep the .pyc that
+	# leaves behind out of tools/__pycache__.
+	export PYTHONDONTWRITEBYTECODE=1
 }
 
 _status_of() {
@@ -73,7 +76,7 @@ EOF
 }
 
 @test "mutation-test: heredoc bodies get JS operators; noise ops are filtered" {
-	PYTHONDONTWRITEBYTECODE=1 python3 - "$tool" << 'EOF'
+	python3 - "$tool" << 'EOF'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("mt", sys.argv[1])
 mt = importlib.util.module_from_spec(spec)
@@ -177,3 +180,128 @@ mt.write_reports([{"name": "x", "target": "x.sh", "seconds": 1,
 		"$BATS_TEST_DIRNAME/../tools/mutation-targets.conf"
 }
 
+
+@test "mutation-test: dropping ! keeps the text before if" {
+	run _mt_py '
+_, ms = mt.generate("f() {\n\ta; if ! x; then :; fi\n\telse if ! y; then :; fi\n}\n")
+for m in ms:
+    if m["op"] == "negate if":
+        print(m["mutated"])'
+	[[ $status -eq 0 ]]
+	[[ $output == *'a; if x; then :; fi'* ]]
+	[[ $output == *'else if y; then :; fi'* ]]
+	[[ $output != *'aif'* && $output != *'elseif'* ]]
+}
+
+@test "mutation-test: a here-string is not a heredoc" {
+	# <<< has no body; reading it as <<WORD made every later line JS
+	# up to a line equal to the word.
+	run _mt_py '
+_, ms = mt.generate("f() {\n\tread v <<< hello\n\t[[ $v == a ]] && z=1\n}\nhello\n")
+print(sorted({(m["line"], m["kind"]) for m in ms}))'
+	[[ $status -eq 0 ]]
+	[[ $output == *"(3, 'sh')"* ]]
+	[[ $output != *"'js'"* ]]
+}
+
+@test "mutation-test: run_tests reaps the test's process group" {
+	# A test that leaves a background child behind (as a mutant that
+	# drops a cleanup line would) must not outlive the run.
+	local bin="$BATS_TEST_TMPDIR/bin"
+	mkdir -p "$bin"
+	printf '#!/bin/sh\nsleep 300 &\necho $! > "%s/child"\nexit 0\n' \
+		"$BATS_TEST_TMPDIR" > "$bin/bats"
+	chmod +x "$bin/bats"
+	BATS="$bin/bats" run _mt_py '
+print(mt.run_tests(sys.argv[1], ["t.bats"], None, 30, sys.argv[1]))' \
+		"$BATS_TEST_TMPDIR"
+	[[ $status -eq 0 ]]
+	[[ $output == *survived* ]]
+	local pid; pid=$(cat "$BATS_TEST_TMPDIR/child")
+	sleep 0.2
+	run kill -0 "$pid"
+	[[ $status -ne 0 ]]
+}
+
+@test "mutation-test: every mutant runs on the original plus its own line" {
+	# The finally in attempt() restores the target; without it a later
+	# mutant would run on top of an earlier one in the same copy.
+	run _mt_py '
+import os
+fixture, work = sys.argv[1:]
+orig = open(os.path.join(fixture, "check.sh")).read().splitlines()
+bad = []
+def fake(copy, tests, flt, timeout, tmp, count=False):
+    if count:
+        return ("survived", 3)
+    now = open(os.path.join(copy, "check.sh")).read().splitlines()
+    if len(now) != len(orig) or sum(a != b for a, b in zip(now, orig)) != 1:
+        bad.append(now)
+    return "killed"
+mt.run_tests = fake
+t = {"name": "fixture", "target": "check.sh", "tests": ["tests/check.bats"],
+     "functions": [], "filter": ""}
+r = mt.run_target(fixture, t, 1, 60, work, lambda m: None)
+print(len(r["mutants"]), len(bad))
+' "$fixture" "$BATS_TEST_TMPDIR"
+	[[ $status -eq 0 ]]
+	read -r total bad <<< "$output"
+	((total > 2)) && [[ $bad == 0 ]]
+}
+
+@test "mutation-test: a failing baseline is an error, not a report" {
+	run _mt_py '
+fixture, work = sys.argv[1:]
+mt.run_tests = lambda *a, count=False: ("killed", 3) if count else "killed"
+t = {"name": "fixture", "target": "check.sh", "tests": ["tests/check.bats"],
+     "functions": [], "filter": ""}
+r = mt.run_target(fixture, t, 1, 60, work, lambda m: None)
+print(r.get("error"), len(r["mutants"]))
+' "$fixture" "$BATS_TEST_TMPDIR"
+	[[ $output == 'baseline killed'*' 0' ]]
+}
+
+@test "mutation-test: a mutant bash -n rejects is invalid, never run" {
+	run _mt_py '
+fixture, work = sys.argv[1:]
+ran = []
+def fake(copy, tests, flt, timeout, tmp, count=False):
+    if count:
+        return ("survived", 3)
+    ran.append(1)
+    return "killed"
+mt.run_tests = fake
+real = mt.generate
+def gen(text, functions=None):
+    lines, _ = real(text, functions)
+    return lines, [{"line": 1, "op": "x", "kind": "sh", "original": "",
+                    "mutated": "if then fi", "_new": "if then fi"}]
+mt.generate = gen
+t = {"name": "fixture", "target": "check.sh", "tests": ["tests/check.bats"],
+     "functions": [], "filter": ""}
+r = mt.run_target(fixture, t, 1, 60, work, lambda m: None)
+print(r["mutants"][0]["status"], len(ran))
+' "$fixture" "$BATS_TEST_TMPDIR"
+	[[ $output == 'invalid 0' ]]
+}
+
+@test "mutation-test: the config filter column may contain |" {
+	local conf="$BATS_TEST_TMPDIR/t.conf"
+	printf '%s\n' '# comment' '' \
+		'n | s.sh | a.bats b.bats | f,g | one|two' > "$conf"
+	run _mt_py '
+t = mt.read_config(sys.argv[1])[0]
+print(t["tests"], t["functions"], t["filter"])
+' "$conf"
+	[[ $output == "['a.bats', 'b.bats'] ['f', 'g'] one|two" ]]
+}
+
+@test "mutation-test: functions limit mutants to those bodies, without repeats" {
+	run _mt_py '
+src = "a() {\n\t[[ $x -gt 1 ]] && y=1\n}\nb() {\n\t[[ $x -gt 1 ]] && y=1\n}\n"
+_, ms = mt.generate(src, ["b"])
+keys = [(m["line"], m["mutated"]) for m in ms]
+print(sorted({m["line"] for m in ms}), len(keys) == len(set(keys)))
+'
+	[[ $output == '[5] True' ]]
+}

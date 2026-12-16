@@ -237,6 +237,42 @@ _fake_engine() {
 	_flaky_bats_cmd=(bats)
 	_flaky_run umask-077 r1 "$f"
 	[[ $(cat "$out/r1.tsv") == *$'\tpass' ]]
-	_flaky_run baseline r2 "$f"
+	# The baseline keeps the caller's umask; set one that is not 077 so
+	# the test also holds for a developer whose shell already runs 077.
+	(umask 022 && _flaky_run baseline r2 "$f")
 	[[ $(cat "$out/r2.tsv") == *$'\tfail' ]]
+}
+
+@test "a run with no JUnit rows is reported as skipped, not dropped" {
+	local f="$BATS_TEST_TMPDIR/ok.bats"
+	printf '%s\n' '@test "fine" { true; }' > "$f"
+	out="$BATS_TEST_TMPDIR/out" seed=1 jobs=1
+	mkdir -p "$out/junit" "$out/logs"
+	: > "$out/skipped"
+	# A bats that dies before writing anything.
+	_flaky_bats_cmd=(false)
+	run _flaky_run baseline dead "$f"
+	[[ $status -eq 2 ]]
+	[[ ! -e $out/dead.tsv ]]
+	grep -qF 'no results from dead' "$out/skipped"
+}
+
+@test "an option missing its value is an error, not a hang" {
+	run timeout 5 "$BATS_TEST_DIRNAME/../tools/flaky-check.sh" --seed
+	[[ $status -eq 1 ]]
+	[[ $output == *'--seed needs a value'* ]]
+}
+
+@test "reverse and shuffle run every file, reverse in reverse order" {
+	local a="$BATS_TEST_TMPDIR/a.bats" b="$BATS_TEST_TMPDIR/b.bats"
+	printf '%s\n' '@test "in a" { true; }' > "$a"
+	printf '%s\n' '@test "in b" { true; }' > "$b"
+	out="$BATS_TEST_TMPDIR/out" seed=1 jobs=1
+	mkdir -p "$out/junit" "$out/logs"
+	: > "$out/skipped"
+	_flaky_bats_cmd=(bats)
+	_flaky_run reverse rev "$a" "$b"
+	[[ $(cut -f2 "$out/rev.tsv" | paste -sd,) == 'in b,in a' ]]
+	_flaky_run shuffle shuf "$a" "$b"
+	[[ $(cut -f2 "$out/shuf.tsv" | sort | paste -sd,) == 'in a,in b' ]]
 }

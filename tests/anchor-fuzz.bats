@@ -337,3 +337,53 @@ _same() {
 	' _ "$BATS_TEST_DIRNAME/../tools/anchor-fuzz.sh" "$BATS_TEST_TMPDIR" "$tmp"
 	[[ $output == *"work_dir=$tmp/anchor-fuzz."* ]]
 }
+
+@test "classify: a run with no site checked is ORACLE, not OK" {
+	# A stale site map leaves no oracle to run; a patch that warns and
+	# changes nothing must not pass the identity row as OK.
+	run node --expose-internals -e '
+		const { classify } = require(process.argv[1] + "/anchor-fuzz");
+		console.log(classify({ rc: 0, sites: [] }),
+			classify({ rc: 0, sites: [{ state: "ok" }] }));
+	' "$fuzz_dir"
+	[[ $status -eq 0 ]]
+	[[ $output == 'ORACLE OK' ]]
+}
+
+@test "a patch that deletes its own file is CORRUPT, not a crash" {
+	_override 'patch_cowork_firmware_probe() {
+	local f; for f in app.asar.contents/.vite/build/*.js; do
+		grep -q AAVMF "$f" && rm -f "$f"; done; return 0; }'
+	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe
+	[[ $(_result patch_cowork_firmware_probe identity) == CORRUPT ]]
+}
+
+@test "an oracle that throws costs one cell, not the run" {
+	# Preloaded before the fuzzer: patches.js is the same module the
+	# fuzzer requires, so this swaps one real oracle for a throwing one.
+	local pre="$BATS_TEST_TMPDIR/throw.js"
+	printf '%s\n' \
+		"const { PATCHES } = require('$fuzz_dir/lib/patches');" \
+		'PATCHES.patch_cowork_firmware_probe.oracle = () => {' \
+		"	throw new Error('boom');" \
+		'};' > "$pre"
+	run node --expose-internals -r "$pre" "$fuzz_dir/anchor-fuzz.js" \
+		--build "$fixture" --repo "$repo_root" --variant identity \
+		--json "$BATS_TEST_TMPDIR/out.json"
+	# The identity row is not all OK, so exit 3 (not 1: no crash).
+	[[ $status -eq 3 ]]
+	# The throw is that cell's one site; it is not OK (its edit is
+	# unaccounted for, so the stray check flags it), and every other
+	# patch still gets its own verdict.
+	run node -e '
+		const recs = require(process.argv[1]);
+		const fw = recs.find((r) =>
+			r.patch === "patch_cowork_firmware_probe");
+		const others = recs.filter((r) => r !== fw);
+		console.log(others.length > 0 &&
+			others.every((r) => r.result === "OK"),
+			fw.result !== "OK",
+			fw.sites.map((s) => `${s.state}: ${s.why}`).join());
+	' "$BATS_TEST_TMPDIR/out.json"
+	[[ $output == 'true true error: oracle threw: boom' ]]
+}
