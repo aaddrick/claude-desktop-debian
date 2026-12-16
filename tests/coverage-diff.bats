@@ -17,6 +17,8 @@
 
 setup() {
 	tool="$BATS_TEST_DIRNAME/../tools/coverage-diff.py"
+	# No .pyc in tools/__pycache__ from a test run.
+	export PYTHONDONTWRITEBYTECODE=1
 	repo="$BATS_TEST_TMPDIR/repo"
 	mkdir -p "$repo/scripts/cowork-fallback" "$repo/tests"
 	printf '%s\n' '#!/bin/bash' 'echo hit' 'echo `missed` | x' \

@@ -16,6 +16,9 @@ setup() {
 		[[ -x $BATS ]] || BATS="$BATS_ROOT/bin/bats"
 	fi
 	export BATS
+	# The tests import tools/mutation-test.py; keep the .pyc that
+	# leaves behind out of tools/__pycache__.
+	export PYTHONDONTWRITEBYTECODE=1
 }
 
 _status_of() {
@@ -73,7 +76,7 @@ EOF
 }
 
 @test "mutation-test: heredoc bodies get JS operators; noise ops are filtered" {
-	PYTHONDONTWRITEBYTECODE=1 python3 - "$tool" << 'EOF'
+	python3 - "$tool" << 'EOF'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("mt", sys.argv[1])
 mt = importlib.util.module_from_spec(spec)

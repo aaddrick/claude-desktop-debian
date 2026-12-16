@@ -23,6 +23,10 @@ Thumbs.db
 *.exe
 
 
+# Python bytecode (tests import the tools/*.py helpers)
+__pycache__/
+*.pyc
+
 # Test build output
 test-build/
 
