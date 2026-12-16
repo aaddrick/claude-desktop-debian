@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 ### Fixed
 
+- Builds against official 19.28495.1 work again. That release gave the VM-image download function's second parameter a `new AbortController` default, so the `COWORK_VM_BACKEND=bwrap` patch's download anchor matched nothing and the deb, RPM and AppImage builds failed at the patch stage ([#1021](https://github.com/aaddrick/claude-desktop-debian/issues/1021))
 - The Quick Entry patch no longer calls a half-patched bundle "already patched". With one `hide()` site patched and a second one not, a re-run returned success and the second site shipped without the KDE `blur()`. It now counts the patched and unpatched forms and fails unless exactly one site exists ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
 - The launcher no longer prints "cmp: command not found" on every launch on hosts without `diffutils` (a stock Fedora container, AppImage hosts). The file-manager icon compare now checks for `cmp` first; without it, the copy is kept as before ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
 
