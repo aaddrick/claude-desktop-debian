@@ -191,7 +191,6 @@ function Mnl(e){ED(),e.show(),e.focus()}'
 	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$fixture" ]]
 }
 
-
 @test "quick-window: a \$ in the window variable is matched literally" {
 	# Minified names may contain $; the escaped name must still match
 	# exactly one site and leave a look-alike name (a$bc) alone.
@@ -242,6 +241,7 @@ function y(){Ao7.blur(),o7.hide()}"
 	[[ $output != *'already patched'* ]]
 	grep -qF '(o7.blur(),o7.hide()):o7.hide())' "$BUILD/index.chunk-test.js"
 }
+
 @test "quick-window: a statement boundary breaks the QUICK_ENTRY anchor" {
 	# Near miss: the same pieces split by `;` must not match, or the
 	# gap would let QUICK_ENTRY anywhere earlier vouch for an unrelated
