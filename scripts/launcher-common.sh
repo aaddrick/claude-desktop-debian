@@ -1081,8 +1081,8 @@ cleanup_stale_vm_bundle_images() {
 # The rpm declares it, deb gets it as Essential, but the AppImage
 # cannot declare it and minimal hosts (a stock Fedora container) lack
 # it. Without cmp every launch would look like a change and walk the
-# good copies off the end of the rotation, so skip rotation instead
-# and say so in launcher.log (#997).
+# good copies off the end of the rotation, so _same_text_file falls
+# back to a compare in bash there (#997).
 backup_user_config() {
 	local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/Claude"
 	local backup_dir
@@ -1506,9 +1506,10 @@ _ensure_file_manager_icon() {
 	[[ -n $src && -f $src ]] || return 0
 
 	if sys=$(_file_manager_system_icon); then
-		# A binary compare: without cmp (#997) this fails, which keeps
+		# A binary compare: without cmp (#997) it is skipped, which keeps
 		# the copy rather than risk deleting an icon that is not ours.
-		if cmp -s "$src" "$dest" && rm -f "$dest" 2>/dev/null; then
+		if _have_cmp && cmp -s "$src" "$dest" \
+			&& rm -f "$dest" 2>/dev/null; then
 			log_message "Removed file-manager icon $dest" \
 				"(system icon $sys)"
 		fi

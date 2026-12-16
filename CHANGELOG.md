@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- The Quick Entry patch no longer calls a half-patched bundle "already patched". With one `hide()` site patched and a second one not, a re-run returned success and the second site shipped without the KDE `blur()`. It now counts the patched and unpatched forms and fails unless exactly one site exists ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+- The launcher no longer prints "cmp: command not found" on every launch on hosts without `diffutils` (a stock Fedora container, AppImage hosts). The file-manager icon compare now checks for `cmp` first; without it, the copy is kept as before ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
+
 ## [v3.3.25] — 2026-12-11
 
 ### Added

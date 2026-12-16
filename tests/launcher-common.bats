@@ -385,6 +385,33 @@ _launch_in_order() {
 	PATH=$saved_path
 }
 
+@test "_same_text_file: bash fallback compares literally, not as a glob" {
+	# Unquoted, the right side of == would be a pattern and * would
+	# match x: a changed config would look unchanged and not be backed
+	# up.
+	printf '{"a":"x"}\n' > "$TEST_TMP/x"
+	printf '{"a":"*"}\n' > "$TEST_TMP/y"
+	printf '{"a":"?"}\n' > "$TEST_TMP/z"
+	local saved_path=$PATH
+	_path_without_cmp
+	[[ -z $(command -v cmp) ]]
+	run _same_text_file "$TEST_TMP/x" "$TEST_TMP/y"
+	[[ $status -ne 0 ]]
+	run _same_text_file "$TEST_TMP/x" "$TEST_TMP/z"
+	[[ $status -ne 0 ]]
+	: > "$TEST_TMP/e1"
+	: > "$TEST_TMP/e2"
+	_same_text_file "$TEST_TMP/e1" "$TEST_TMP/e2"
+	# Documented: only trailing newlines are ignored.
+	printf 'a\n\n' > "$TEST_TMP/n2"
+	printf 'a' > "$TEST_TMP/n0"
+	_same_text_file "$TEST_TMP/n2" "$TEST_TMP/n0"
+	printf 'a\r\n' > "$TEST_TMP/crlf"
+	run _same_text_file "$TEST_TMP/crlf" "$TEST_TMP/n0"
+	[[ $status -ne 0 ]]
+	PATH=$saved_path
+}
+
 # =============================================================================
 # log_message
 # =============================================================================
@@ -2910,6 +2937,23 @@ _fm_setup() {
 	[[ ! -e $(_fm_icon) ]]
 }
 
+@test "heal_file_manager_entries: without cmp - keeps its icon, quietly" {
+	_fm_setup
+	_write_fm_menu "$FM_MOUNT"
+	heal_file_manager_entries '' "$TEST_TMP/icon.png"
+	[[ -e $(_fm_icon) ]]
+	mkdir -p "$XDG_DATA_DIRS/icons/hicolor/48x48/apps"
+	: > "$XDG_DATA_DIRS/icons/hicolor/48x48/apps/claude-desktop.png"
+	local saved_path=$PATH
+	_path_without_cmp
+	run _ensure_file_manager_icon "$TEST_TMP/icon.png"
+	PATH=$saved_path
+	[[ $status -eq 0 ]]
+	# Was: "cmp: command not found" on the launcher's stderr every launch.
+	[[ -z $output ]]
+	[[ -e $(_fm_icon) ]]
+}
+
 @test "heal_file_manager_entries: keeps a user's own icon of that name" {
 	_fm_setup
 	mkdir -p "$(dirname "$(_fm_icon)")"
@@ -4011,6 +4055,18 @@ EOF
 @test "setup_tray_icon_env: non-cinnamon desktop is a no-op" {
 	unset CLAUDE_TRAY_USE_DARK_ICON
 	export XDG_CURRENT_DESKTOP=KDE
+	# A gsettings that would answer "dark": only the desktop check can
+	# keep the variable unset (without the stub, a missing gsettings
+	# hid a dropped check).
+	mkdir -p "$TEST_TMP/bin"
+	cat > "$TEST_TMP/bin/gsettings" << EOF
+#!/usr/bin/env bash
+touch "$TEST_TMP/gsettings-called"
+printf "'Mint-Y-Dark'\n"
+EOF
+	chmod +x "$TEST_TMP/bin/gsettings"
+	PATH="$TEST_TMP/bin:$PATH"
 	setup_tray_icon_env
 	[[ -z ${CLAUDE_TRAY_USE_DARK_ICON:-} ]]
+	[[ ! -e $TEST_TMP/gsettings-called ]]
 }
