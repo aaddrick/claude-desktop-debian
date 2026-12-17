@@ -1,0 +1,125 @@
+name: Advisory Collaborators
+run-name: |
+  Advisory collaborators: ${{
+    github.event_name == 'schedule' && 'scheduled sync' ||
+    format('manual sync by @{0}', github.actor)
+  }}
+
+# Adds the maintainers listed in ADVISORY_COLLABORATORS to every open
+# repository security advisory (triage and draft), so a private
+# vulnerability report reaches them without a per-advisory click.
+#
+# Why a workflow: this repo belongs to a personal account, and only an
+# organization can grant standing access to all advisories (admin or the
+# security-manager role). Here the owner is the only admin, so access has
+# to be granted advisory by advisory, which this does through the REST
+# API on a schedule.
+#
+# Needs the ADVISORY_PAT secret: a fine-grained token owned by the repo
+# owner, scoped to this repository only, with "Repository security
+# advisories: Read and write". GITHUB_TOKEN can't see unpublished
+# advisories.
+
+on:
+  schedule:
+    - cron: "23 * * * *"  # hourly
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would change without updating anything
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: advisory-collaborators
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Forks inherit this schedule; skip scheduled runs outside
+    # upstream. Manual workflow_dispatch still runs in a fork.
+    if: >-
+      github.event_name != 'schedule' ||
+      github.repository == 'aaddrick/claude-desktop-debian'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Add maintainers to open advisories
+        env:
+          GH_TOKEN: ${{ secrets.ADVISORY_PAT }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          # Space-separated GitHub logins.
+          ADVISORY_COLLABORATORS: sabiut
+        run: |
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::error::ADVISORY_PAT secret is not set"
+            exit 1
+          fi
+
+          read -r -a wanted <<< "$ADVISORY_COLLABORATORS"
+          failures=0
+          checked=0
+
+          # One line per open advisory: GHSA id, then its current
+          # collaborators space-separated (empty when there are none).
+          if ! listing=$(
+            for state in triage draft; do
+              gh api --paginate \
+                "/repos/$GH_REPO/security-advisories?state=$state&per_page=100" \
+                --jq '.[] | [.ghsa_id,
+                  ([.collaborating_users[]?.login] | join(" "))] | @tsv' \
+                || exit 1
+            done
+          ); then
+            echo "::error::Could not list security advisories"
+            exit 1
+          fi
+
+          while IFS=$'\t' read -r ghsa have; do
+            [[ -n $ghsa ]] || continue
+            checked=$((checked + 1))
+            read -r -a current <<< "$have"
+
+            # Logins are case-insensitive, so compare lowercased.
+            missing=()
+            for login in "${wanted[@]}"; do
+              found=false
+              for existing in "${current[@]}"; do
+                if [[ ${existing,,} == "${login,,}" ]]; then
+                  found=true
+                  break
+                fi
+              done
+              [[ $found == true ]] || missing+=("$login")
+            done
+
+            if (( ${#missing[@]} == 0 )); then
+              echo "$ghsa: already has ${wanted[*]}"
+              continue
+            fi
+
+            if [[ $DRY_RUN == true ]]; then
+              echo "$ghsa: would add ${missing[*]} (dry run)"
+              continue
+            fi
+
+            # collaborating_users replaces the whole list, so send the
+            # current collaborators (the reporter among them) plus the
+            # missing ones. collaborating_teams is left untouched.
+            if jq -n '{collaborating_users: $ARGS.positional}' \
+                --args "${current[@]}" "${missing[@]}" \
+              | gh api --method PATCH --silent \
+                "/repos/$GH_REPO/security-advisories/$ghsa" --input -; then
+              echo "$ghsa: added ${missing[*]}"
+            else
+              echo "::error::$ghsa: failed to add ${missing[*]}"
+              failures=$((failures + 1))
+            fi
+          done <<< "$listing"
+
+          echo "Checked $checked open advisories, $failures failed"
+          (( failures == 0 ))
