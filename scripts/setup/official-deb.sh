@@ -23,11 +23,11 @@ OFFICIAL_APT_BASE='https://downloads.claude.ai/claude-desktop/apt/stable'
 
 # Pinned artifact per architecture, seeded from the Packages indexes on
 # 2026-07-04. Bumped by check-claude-version after the rebase lands.
-OFFICIAL_DEB_VERSION='19.28495.1'
-OFFICIAL_DEB_POOL_AMD64='pool/main/c/claude-desktop/claude-desktop_19.28495.1_amd64.deb'
-OFFICIAL_DEB_SHA256_AMD64='ee0369ee509df6869a6181ea3cf25d0815a8fb802899ab5951b262e468f5b011'
-OFFICIAL_DEB_POOL_ARM64='pool/main/c/claude-desktop/claude-desktop_19.28495.1_arm64.deb'
-OFFICIAL_DEB_SHA256_ARM64='a86f623df99609d518b9bb9faa5b306c3af6e7f6aaf6708650a7d3ce5b52224b'
+OFFICIAL_DEB_VERSION='19.39161.1'
+OFFICIAL_DEB_POOL_AMD64='pool/main/c/claude-desktop/claude-desktop_19.39161.1_amd64.deb'
+OFFICIAL_DEB_SHA256_AMD64='fc80a4bbbdc1ad98290f1969619321b54faf19d309dbd1ec4996f17d528f464c'
+OFFICIAL_DEB_POOL_ARM64='pool/main/c/claude-desktop/claude-desktop_19.39161.1_arm64.deb'
+OFFICIAL_DEB_SHA256_ARM64='44502ea206a4413e3e0c6d0ebeb39ef965d5c13b424e39b287615bded08ef956'
 
 # Set official_deb_url/sha256/filename from the pinned block for the
 # current (or given) architecture.
