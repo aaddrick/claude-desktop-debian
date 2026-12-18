@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Security
+
+- `--doctor` no longer runs Python code from the directory you start it in. Its JSON checks ran `python3` the default way, which puts the current directory first on the import path, so a `json.py` in that directory (a shared `/tmp`, a cloned repo, an extracted archive) ran as you while the check still printed `[PASS]`. Every `python3` call now runs isolated (`-I`). Reported by @yannicklescure (GHSA-gjfj-hprp-x5qm)
+- The launcher's own files are now private whatever your umask: `~/.cache/claude-desktop-debian` and its `config-backups` folder are 0700, and `launcher.log` and the config backups 0600. They used to follow the umask, so with the usual 022 the log and the backups of `claude_desktop_config.json` (whose MCP `env` blocks often hold API keys) could be read by other local users who can enter your home folder. An existing install is tightened on its next launch. Reported by @yannicklescure (GHSA-gjfj-hprp-x5qm)
+
 ### Fixed
 
 - `tools/coverage-diff.py` (the `Coverage` workflow's changed-lines report) no longer drops non-ASCII file names (git quotes them), no longer reads an added line starting with `++ ` as a new file, keeps the report when an LCOV file is not UTF-8, escapes file names in the summary and the `::notice` lines, and exits 0 on bad arguments too ([#997](https://github.com/aaddrick/claude-desktop-debian/issues/997))
