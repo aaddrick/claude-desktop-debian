@@ -4,13 +4,13 @@ Hash: SHA512
 Origin: claude-desktop-debian
 Label: Claude Desktop for Linux
 Codename: stable
-Date: Fri, 18 Dec 2026 01:20:43 UTC
+Date: Sat, 19 Dec 2026 01:18:19 UTC
 Architectures: amd64 arm64
 Components: main
 Description: Claude Desktop unofficial Linux packages
 MD5Sum:
- d7a431887a03e29355a50d4e386517c7 1978 main/binary-amd64/Packages
- a1b1a28a0e1bc61244d863cbd1f2944e 999 main/binary-amd64/Packages.gz
+ 44be5aec40de381a006d66f373d594c3 1978 main/binary-amd64/Packages
+ 922b423acabab11e7d1faaefe099bde4 1001 main/binary-amd64/Packages.gz
  a2caf00b1736931b4559667c8bf5a6b1 2032 main/dep11/Components-amd64.yml
  c42448b3382ca36891d9fd26b1e32258 10240 main/dep11/icons-48x48.tar
  35cc535707ac9c44e8d95a3ee4a4579b 10240 main/dep11/icons-64x64.tar
@@ -20,14 +20,14 @@ MD5Sum:
  137e8173c1c20305592659c29cd484d0 5835 main/dep11/icons-64x64.tar.gz
  69b8822b1a32f40dafaf91d58617c07f 17506 main/dep11/icons-128x128.tar.gz
  02bfdb0962fdcbc813da34967372124d 152 main/binary-amd64/Release
- 962ba16764d79d4dcede6f3925a59283 1990 main/binary-arm64/Packages
- 9ce06572eaf3056f654cd2794a55ca6e 1005 main/binary-arm64/Packages.gz
+ 455a2dcb3b15f73d02b3c213b0fd3014 1990 main/binary-arm64/Packages
+ 5cb7d05281c853d7d357db22b5a6a9a4 1006 main/binary-arm64/Packages.gz
  a2caf00b1736931b4559667c8bf5a6b1 2032 main/dep11/Components-arm64.yml
  f3da0024aea2fcd605593a480830f01e 896 main/dep11/Components-arm64.yml.gz
  a34b0e690522268f14683fbce7f31005 152 main/binary-arm64/Release
 SHA1:
- ef20f5cca7b5b4cf25ad700cd7f9ae7f51457730 1978 main/binary-amd64/Packages
- 4611b17bec323432e8238dd015e6a07352bfd404 999 main/binary-amd64/Packages.gz
+ 8b065a305f60980f72520f85a11236f21fa9ca5b 1978 main/binary-amd64/Packages
+ fd6cdd3acdaea8f7d3d172a985f285222e6eb09c 1001 main/binary-amd64/Packages.gz
  b9be377a25fa9c6b124ce19c6ecf9d4223041f96 2032 main/dep11/Components-amd64.yml
  ac4afe934a291efc3fdf55c1f28ca4e069b5b736 10240 main/dep11/icons-48x48.tar
  6d75a35930ce8ffcf51e24bf42306dbe69e11fa2 10240 main/dep11/icons-64x64.tar
@@ -37,14 +37,14 @@ SHA1:
  cb8d2916bf0c63103537fc13b33999f6b6275687 5835 main/dep11/icons-64x64.tar.gz
  aa5bb3c880219f9d68cf660cd7664a7d4d57d0ac 17506 main/dep11/icons-128x128.tar.gz
  7e6572fbede38f2753bbf46197b1db20fc4c57a0 152 main/binary-amd64/Release
- f519cc4a593f6e8cc6545b50a26edaf8625cb91c 1990 main/binary-arm64/Packages
- 87574c02b7e0cbb50ea2586d926f36eacf0b8b72 1005 main/binary-arm64/Packages.gz
+ 4ca85c4f56f3105a643d7f9220beedd9893ce72c 1990 main/binary-arm64/Packages
+ 86b005bdc43e32030cc5147dbc778a0faa581355 1006 main/binary-arm64/Packages.gz
  b9be377a25fa9c6b124ce19c6ecf9d4223041f96 2032 main/dep11/Components-arm64.yml
  201bdc89aabcb2eb88a85ca6e857793cbd1d082b 896 main/dep11/Components-arm64.yml.gz
  9802bd79bf2009c5180e1df0d99da2dc7ba8f2f4 152 main/binary-arm64/Release
 SHA256:
- a696e00203c093971d47fff8f23b76ed8d67547034a09494bae468f5aa9011bc 1978 main/binary-amd64/Packages
- 7d549111c8b292b4689dce361c9544a67f79c3ab85b1ea7fa56ba3579abd89aa 999 main/binary-amd64/Packages.gz
+ 0542b7ab345c57eebf99757d422ecae508e30b2c8479d384574d1bb547583c7e 1978 main/binary-amd64/Packages
+ d480b96ca1d3c26b53d91db2870929f017a545cac7af59e8ddc34f3bc14ab44d 1001 main/binary-amd64/Packages.gz
  88bb01875a7b2f69efad5c83e0fe7f8fcfd125f4d3b1a436f6bc0dcefa3e418c 2032 main/dep11/Components-amd64.yml
  b2dfd153b995cb9d92ebd4a2f14fb62d5a282d0b5a3c2d03a9df8ae73f06d7bd 10240 main/dep11/icons-48x48.tar
  fbf855288c4fb08da862ecad470015683ed342f9b085e5cd94962fa8b54fe970 10240 main/dep11/icons-64x64.tar
@@ -54,24 +54,24 @@ SHA256:
  3890330b758a5f6be1be0f815ee929e114a941df1ba23e5061b4c6b44e37a90b 5835 main/dep11/icons-64x64.tar.gz
  f8fba6e6f03adaef6a9c3e10099c74907084c06f7191aaa860bdf282c7c9dde4 17506 main/dep11/icons-128x128.tar.gz
  2a288260d0eff0aee3beac611d50b711a495e6eaf053fffddf35ebdf498b0247 152 main/binary-amd64/Release
- 5731e40c04b35de0bd86e68a10a753065759499f9c0cf305195b205ddcbb35c0 1990 main/binary-arm64/Packages
- f096947a775e4f8fb14f22182dc26927931535eb06a2eccb3767b8c1adaf07b0 1005 main/binary-arm64/Packages.gz
+ 111657b50fb058798fdf81554d21ccb2ed7e4d572db00b8373870c86210f6b5c 1990 main/binary-arm64/Packages
+ afec1fd35da0a000548124565bdd5fcd1ec96848b80fcd5afc3cd9e8adf14be7 1006 main/binary-arm64/Packages.gz
  88bb01875a7b2f69efad5c83e0fe7f8fcfd125f4d3b1a436f6bc0dcefa3e418c 2032 main/dep11/Components-arm64.yml
  b904cb0385f1e3eeacb3996dc350584243b97a494f279c735096a12a5a3da24d 896 main/dep11/Components-arm64.yml.gz
  96728c0041e79a804531562cb2d8fb2e94869e09578537b2bc0afacf3de7025e 152 main/binary-arm64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEE96Grt/VF6QXwc8RWeM6R1yqp6bkFAmskimsACgkQeM6R1yqp
-6bm+8Q//Zi8BFkvuctGphw/tPd9KKuX3r+ocbn8aeehQO8U9eId/cr75FSWVG2B8
-G2CPspvjp31dJH1subaPXRD1/g9mV1UedmGr/j5KEzeeCdBR3myzt6tVOFDaHiMK
-zZMR5J9i1aNZxQcECJUPOVcDF5hBGD4GyvJuv/IAeqFXyGPc49CrHmbLifw60fK0
-OoXUeHVx/YKg40rrpUf3e4cbv/y8dxxM0+8DJ9eKnanhzdGwDyJkXxroeAfsfh02
-HbPgq7/veIrTG9EMRM/6ntNRKvMYN7Jpt64a19tukMwA07KfLysLFDfLMSZH/oNw
-0/imWFDp0w+Y3VyYRZWWYNHSrE4LIzKfSuDZlHZp1DqyhpZOAppIF0yHUDruHYTG
-g9eAXYvtWc9cGrZEz0r844t3rBaqPTwrvR2kGyyjFzKd9pkhITGiXjaEgGbUcEhW
-QUf34noZQ+9XizGAt55jEh7Dy72JOxv7Rfd+YoBIm6Zu02dZelwtBEloR0auB7Yh
-Wp8GqIDAHu+BaD4wkwoPEuWsBR7SxtEtkHRdWT7SnPATQh/5n89f3k9uJfQp3vhd
-aN976PWm0l+YGwmFC+Ud/aZWIP6M/eSBRF+Ll5XyR3Fwc9mlvovtWhmiZFSLklZj
-ZTVAaT0NnT5cx5uDdGmIyhybK4Pjwr0I2r3SQvkeVUQZZ/k1/ZQ=
-=SF/V
+iQIzBAEBCgAdFiEE96Grt/VF6QXwc8RWeM6R1yqp6bkFAmsl21sACgkQeM6R1yqp
+6bkiVw//YhJ32NBxAUx+CgrIZ+ujorfjOoUkntrpuzEuPx8rxOgzf6KTmQ8gnz10
+smWKj6S6B5i9T9YiTngqSgqbOYtCtKIHqjYkF8d+RiJz44f2M6l+NBWtoohGjR9T
+Yv7IRdJu0FhyTuKylr/jBblZYo82Y1EZd0NzvGvE7V3D1wKmmpQjirgYiNmF0JN2
+4KMy+C+oRjwPZ9fkIgf9WwnlldVclDCK8+cUXWT+nhLx/FM2EhqXYtEEzb/7TKcF
+x4dNOpUMLDMI8FUjnW6gWzAet3AK0akZZCZLdksYfhuncDIjI14bQAo31JLloTv+
+6D9pOFvio1B2pTtb0rIb6hs66Fd4/Z+4hEZF45ihjCsDU0dKLFgS9BjHwU5bzcJP
+A7WTrbz8UyfETmiQLw1GSaC3/t2dCDscOBSrft/CN4YMKJeT2L8G0m3UYdPSUsqO
+ZFj+DUu+HXOiSZ2p+uxwWxJGjEMbUcCZMkk+oN/vxbfKpCGt5MzHl557ycFTnnF1
+VZnO7a57UsL238E0MS1S8qIzFCoMtyuQ1a+73iVKFHPrlodB1AZsWvkG0kH4GTDz
+G9FX620H3xYLP5iYt3tR/5vh/e4Z2lwec4AYbiliisC80VwhUtjfpEiTjJgJVwig
+2uXFe9z7pkTqFsl2Zj9kIzcIz8qVain7TYq1+1j1fFXrHoBbgDk=
+=i5Jp
 -----END PGP SIGNATURE-----
