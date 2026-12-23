@@ -168,6 +168,20 @@ _same() {
 	[[ $output == *'OK=6'* ]]
 }
 
+@test "identity: C1 is found by its second literal (19.56994.1)" {
+	# That release dropped the "already in progress" line (#1025). The
+	# site map has to follow the anchor, or the identity row goes red.
+	cp -r "$fixture" "$BATS_TEST_TMPDIR/bundle"
+	fixture="$BATS_TEST_TMPDIR/bundle"
+	sed -i 's/Download already in progress, waiting\.\.\./The download/' \
+		"$fixture"/*.js
+	grep -qF '[downloadVM] The download' "$fixture"/*.js
+	_fuzz "$repo_root" --variant identity --patch patch_cowork_bwrap
+	echo "$output"
+	[[ $status -eq 0 ]]
+	[[ $(_result patch_cowork_bwrap) == OK ]]
+}
+
 @test "identity not all OK exits 3, so a stale site map cannot pass" {
 	_override 'patch_cowork_firmware_probe() { return 1; }'
 	_fuzz "$fake_repo" --variant identity --patch patch_cowork_firmware_probe

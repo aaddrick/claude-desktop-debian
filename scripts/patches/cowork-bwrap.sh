@@ -101,11 +101,17 @@ _CB_Q='[`"'"'"']'
 # `=new AbortController` default, and the head matched nothing again
 # (#1021). Both defaults are spelled out as literals, not as any
 # default, so a new parameter shape still stops the build.
+#
+# The tail is either of two log literals in that function. 19.56994.1
+# dropped the "already in progress" line and kept the rest, so the
+# anchor matched nothing (#1025). "The download" names the progress
+# reporter, in the function since 19.9903.0. The older shapes only have
+# the first one.
 _CB_C1_HEAD='async function\s+[\w$]+\([\w$]+,[\w$]+'
 _CB_C1_HEAD+='(?:=new AbortController)?(?:,[\w$]+=\{\})?\)\{'
 _CB_C1_MARKER='(?:/\*cowork-bwrap-dl\*/if\([^{}]*\)\{return!1\})?'
 _CB_C1_BODY='(?:[^{}]|\{yukonSilver:[\w$]+\}){0,240}?'
-_CB_C1_TAIL='\[downloadVM\] Download already in progress'
+_CB_C1_TAIL='\[downloadVM\] (?:Download already in progress|The download)'
 
 patch_cowork_bwrap() {
 	echo 'Patching Cowork bwrap fallback (opt-in COWORK_VM_BACKEND=bwrap)...'
@@ -282,6 +288,10 @@ if (codeB.includes('/*cowork-bwrap-spawn*/')) {
 //               .status==="supported"&&(...B3?(Q.info("[downloadVM]
 //               Download already in progress, waiting..."),CLc?.join(r),
 //               B3):...
+//   19.56994.1: async function Ell(e,t=new AbortController,r={}){if(
+//               await mW(),gW().status!=="supported")return!1;if(...X3)
+//               return Scl?.join(r),X3;...let i=sKr("[downloadVM] The
+//               download",r);...
 //
 // Three reshapes have taken this anchor to zero matches. 1.37937.1 put a
 // statement between the opening brace and the destructure, which the
@@ -293,11 +303,13 @@ if (codeB.includes('/*cowork-bwrap-spawn*/')) {
 // the head now admits one. The `[downloadVM]` log literal is the one
 // token that survived all three, with only its delimiter moving, so the
 // anchor now runs from the function head to that literal across a
-// brace-fenced body. The same shape is spelled once more in
-// `_CB_C1_HEAD`/`_CB_C1_BODY`/`_CB_C1_TAIL` on the shell side, for the
-// file resolver; keep the two in step. See that comment for why the
-// fence is `[^{}]` rather than `.`-based, and why it admits exactly one
-// brace pair (the destructure the older shapes still carry).
+// brace-fenced body. 19.56994.1 then dropped that literal, so the tail
+// admits a second one from the same function (#1025). The same shape
+// is spelled once more in `_CB_C1_HEAD`/`_CB_C1_BODY`/`_CB_C1_TAIL` on
+// the shell side, for the file resolver; keep the two in step. See that
+// comment for why the fence is `[^{}]` rather than `.`-based, and why
+// it admits exactly one brace pair (the destructure the older shapes
+// still carry).
 //
 // The status guard INVERTED between 1.24012.11 and 1.26832.0 (a !==
 // early-false became a === proceed). The injection point is still the
@@ -310,7 +322,7 @@ const dlSrc =
     String.raw`(async function\s+[\w$]+\([\w$]+,[\w$]+` +
     String.raw`(?:=new AbortController)?(?:,[\w$]+=\{\})?\)\{)` +
     String.raw`((?:[^{}]|\{yukonSilver:[\w$]+\}){0,240}?` +
-    String.raw`\[downloadVM\] Download already in progress)`;
+    String.raw`\[downloadVM\] (?:Download already in progress|The download))`;
 const dlRe = new RegExp(dlSrc);
 let codeC1 = load(c1Js);
 // The prelude allowance widened this pattern, so assert it still binds
