@@ -1778,6 +1778,37 @@ PKGS
 	[[ $output != *'[WARN]'* ]]
 }
 
+@test "_check_official_drift: a higher version of another package is ignored" {
+	# The old stanza match ('|| $1 == "Package:"') took any package, so a
+	# second package in the index would have been reported as the pool's
+	# newest claude-desktop (GHSA-rpx9-7387-pwmh).
+	curl() {
+		cat <<'PKGS'
+Package: claude-desktop
+Version: 1.17377.9
+
+Package: claude-desktop-beta
+Version: 99.0
+PKGS
+	}
+	_installed_pkg_version='1.17377.9-3.0.0'
+	run _check_official_drift
+	[[ $status -eq 0 ]]
+	[[ $output == *'[PASS]'* ]]
+	[[ $output == *'in sync'* ]]
+	[[ $output != *'99.0'* ]]
+}
+
+@test "_check_official_drift: a version that is not dotted digits is a skip" {
+	_stub_curl_packages '99.0;$(id)'
+	_installed_pkg_version='1.17377.9-3.0.0'
+	run _check_official_drift
+	[[ $status -eq 0 ]]
+	[[ $output == *'unexpected version in the pool index'* ]]
+	[[ $output != *'[WARN]'* ]]
+	[[ $output != *'$(id)'* ]]
+}
+
 # =============================================================================
 # _check_name_collision: classify an installed dpkg claude-desktop
 # (official Anthropic package, or a pre-rename install of ours)
