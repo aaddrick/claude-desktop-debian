@@ -1990,6 +1990,27 @@ jobs:
             apply_if_valid "${cat}"
           done
 
+      # The comment is public the moment it posts, so the key check runs
+      # here too, not only before the upload. On a hit this step fails
+      # and the comment is never posted. Same script as the scrub below;
+      # tests/triage-investigator-scope.bats keeps the two identical
+      # (GHSA-7xf3-6pcm-wmr9).
+      - name: Check for the API key before commenting
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          [[ -n "${ANTHROPIC_API_KEY}" && -d /tmp/triage ]] || exit 0
+          # grep exits 1 only when every file is clean. A hit (0) or a
+          # scan error (2) drops the folder: fail closed.
+          rc=0
+          printf '%s\n' "${ANTHROPIC_API_KEY}" \
+            | grep -rlF -f - /tmp/triage/ || rc=$?
+          if [[ "${rc}" != 1 ]]; then
+            rm -rf /tmp/triage
+            echo "::error::Triage artifacts dropped (grep exit ${rc}): a file held the API key or the scan failed. Rotate the key on a hit."
+            exit 1
+          fi
+
       - name: Post comment
         if: inputs.dry_run != true
         env:

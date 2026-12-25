@@ -609,7 +609,7 @@ Blocklist-rather-than-allowlist means new repo labels are automatically usable b
 
 Rejected labels are logged to `validation.json` as classifier-calibration signal — a classifier consistently inventing the same out-of-set label is evidence the prompt should enumerate the allowed values explicitly, or that a new repo label is wanted.
 
-Uploads `/tmp/triage/` per run (14-day retention), minus the unvalidated model output: `*-raw.json`, `*-payload.txt` and the CLI's `*-stderr.log` stay on the runner. On a public repo any signed-in user can download the artifact, so a step before the upload greps every remaining file for the API key and, on a hit or a scan error, drops the folder and fails the job (GHSA-7xf3-6pcm-wmr9). Load-bearing artifacts:
+Uploads `/tmp/triage/` per run (14-day retention), minus the unvalidated model output: `*-raw.json`, `*-payload.txt` and the CLI's `*-stderr.log` stay on the runner. On a public repo any signed-in user can download the artifact, so a step before the upload greps every remaining file for the API key and, on a hit or a scan error, drops the folder and fails the job (GHSA-7xf3-6pcm-wmr9). The same check runs before the comment is posted, so a hit also stops the comment. Load-bearing artifacts:
 
 - `input_snapshot.json` — `issue.body`, `issue.updated_at`, `sha256(issue.body)` captured at Stage 1; audit trail against edit-races and inject-then-delete
 - `classification.json` — Stage 2 output (classification, confidence, suggested labels, `duplicate_of`, `regression_of`, `claimed_version`)

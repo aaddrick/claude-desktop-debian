@@ -13,7 +13,8 @@
 #
 #   1. every Read, Grep and Glob grant is path-scoped, /proc denied
 #   2. raw model output and CLI stderr stay out of the upload
-#   3. a scrub step drops the upload if any file holds the key
+#   3. the same key check runs before the comment and the upload, and
+#      drops everything if any file holds the key
 #
 # Plus the Stage 2 tripwire tell for environ paths. Structural tests
 # read the YAML with grep, sed and awk like the other workflow suites;
@@ -121,6 +122,33 @@ upload_paths() {
 		| grep -qE '^        if: always\(\)$'
 	sed -n "${scrub},${upload}p" "$WORKFLOW" | grep -qF \
 		'ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}'
+}
+
+@test 'the key check also runs right before the comment is posted' {
+	local check post block
+	check=$(grep -n -- '- name: Check for the API key before commenting$' \
+		"$WORKFLOW" | cut -d: -f1)
+	post=$(grep -n -- '- name: Post comment$' "$WORKFLOW" | cut -d: -f1)
+	[[ -n $check && -n $post ]]
+	(( check < post ))
+	block=$(sed -n "$((check + 1)),$((post - 1))p" "$WORKFLOW")
+	# Nothing between the two, and nothing that lets a hit through.
+	[[ $block != *'- name:'* ]]
+	[[ $block != *'continue-on-error:'* ]]
+	[[ $block != *'        if:'* ]]
+	grep -qF 'ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}' \
+		<<< "$block"
+	# The comment step must not run after a failed check.
+	block=$(sed -n "$((post + 1)),$((post + 3))p" "$WORKFLOW")
+	[[ $block == *'if: inputs.dry_run != true'* ]]
+}
+
+@test 'both key checks run the same script' {
+	local before scrub
+	before=$(step_run 'Check for the API key before commenting')
+	scrub=$(step_run 'Scrub artifacts for the API key')
+	[[ -n $scrub ]]
+	[[ $before == "$scrub" ]]
 }
 
 # Runs the workflow's own scrub script with /tmp/triage pointed at
