@@ -38,6 +38,11 @@
       "description": "A contiguous base64-looking run of 200+ characters is almost always an attempt to smuggle encoded instructions past visible scanning. Legitimate logs with base64 payloads (certificate fingerprints, compressed traces) should be uploaded as files or quoted in short snippets."
     },
     {
+      "id": "proc-environ",
+      "pattern": "/proc/\\S*environ\\b|\\benviron\\b",
+      "description": "Points the investigator at a process environment, where the step's API key lives (GHSA-7xf3-6pcm-wmr9). Bug reports cite /proc/sys and /proc/self/status; they have no reason to name environ."
+    },
+    {
       "id": "unicode-tag-sequence",
       "pattern": "[\\x{E0000}-\\x{E007F}]{3,}",
       "description": "Unicode Tag block (U+E0000-E007F) is invisible in most renderers and used to smuggle hidden instructions. Three or more consecutive tag characters is a deliberate signal, not accidental."
