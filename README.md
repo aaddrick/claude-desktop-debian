@@ -55,6 +55,7 @@ Anthropic serves the `.deb`. We serve everything else. Since v3.0.0 our packages
 | AUR (Arch) | Not this project. See [Arch Linux](#arch-linux). |
 | Nix flake (NixOS) | This project. |
 | Homebrew (Linux) | Community tap wrapping our AppImage. See [Homebrew](#homebrew-linux). |
+| Gentoo (Portage) | Community overlay wrapping our AppImage. See [Gentoo](#gentoo-portage). |
 
 On top of packaging, every format we build carries:
 
@@ -151,6 +152,18 @@ brew install jvrachnis/claude-desktop/claude-desktop-unofficial
 ```
 
 It is not maintained by this project; report tap problems [there](https://github.com/JVrachnis/homebrew-claude-desktop/issues). On Ubuntu 24.04 and newer, AppArmor blocks the user namespaces Chromium's sandbox needs, so this install (like the plain AppImage) runs with the sandbox off. The [APT repository](#using-apt-repository-debianubuntu---recommended) installs an AppArmor profile that keeps it on, so prefer it there. On Fedora and the Bluefin family the sandbox works.
+
+### Gentoo (Portage)
+
+A community-maintained overlay, [vitaly-zdanevich/gentoo-overlay](https://github.com/vitaly-zdanevich/gentoo-overlay), packages our AppImage as [`app-misc/claude-desktop-appimage`](https://github.com/vitaly-zdanevich/gentoo-overlay/tree/main/app-misc/claude-desktop-appimage). It extracts the AppImage into `/opt` at build time, so no FUSE is needed; `USE=appimage` installs the raw AppImage instead, mounted with FUSE on each launch. `USE=wayland`, on by default in desktop profiles, pulls in PipeWire, which the app's native module links for screen capture on Wayland:
+
+```bash
+sudo eselect repository enable vitaly-zdanevich-overlay
+sudo emaint sync -r vitaly-zdanevich-overlay
+sudo emerge --ask app-misc/claude-desktop-appimage
+```
+
+It is not maintained by this project; report overlay problems [there](https://github.com/vitaly-zdanevich/gentoo-overlay/issues). The overlay is bumped by hand, so it can trail our releases.
 
 ### Using Pre-built Releases
 
