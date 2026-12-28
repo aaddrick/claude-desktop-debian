@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- The Nix package no longer renders oversized on Plasma Wayland with display scaling (170% came out at 289%). The wrapper did not provide the GSettings schemas, so GTK fell back to the font DPI Plasma writes for XWayland apps, and Chromium applied it on top of the display scale. The package now uses `wrapGAppsHook3`
+
 ## [v3.3.27] — 2026-12-25
 
 ### Fixed
