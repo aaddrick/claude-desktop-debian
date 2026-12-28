@@ -245,6 +245,11 @@ PATCHES.patch_cowork_firmware_probe = {
     },
 };
 
+// 19.56994.1 dropped the "already in progress" line from C1's function;
+// "The download" is the literal left there (#1025).
+const DL_LITERAL =
+    /\[downloadVM\] (?:Download already in progress|The download)/;
+
 // Three edits, all gated on COWORK_VM_BACKEND=bwrap:
 //   A  function X(){return process.platform,Y()}  -> if(GATE)return{...};
 //   B  P(H,["-socket",S()],{stdio:[...]})         -> node daemon when flagged
@@ -255,7 +260,7 @@ PATCHES.patch_cowork_bwrap = {
     sites: (src) => [
         ...spans(src, /return process\.platform,[\w$]+\(\)\}/, 80, 20),
         ...spans(src, /[`"']-socket[`"']/, 140, 120),
-        ...spans(src, /\[downloadVM\] Download already in progress/, 260, 40),
+        ...spans(src, DL_LITERAL, 260, 40),
     ],
     oracle(vSrc, oSrc, vAst, oAst) {
         const out = [];
@@ -339,8 +344,7 @@ PATCHES.patch_cowork_bwrap = {
         const isDl = (src, n) => n.type === 'FunctionDeclaration' &&
             n.async && (n.params.length === 2 || (n.params.length === 3 &&
                 n.params[2].type === 'AssignmentPattern')) &&
-            c(src, n.body).includes(
-                '[downloadVM] Download already in progress');
+            DL_LITERAL.test(c(src, n.body));
         const cv = findAll(vAst, (n) => isDl(vSrc, n));
         if (cv.length !== 1) {
             out.push(site('C1', 'error', `V has ${cv.length} download fns`));
