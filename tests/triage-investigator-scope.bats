@@ -12,6 +12,7 @@
 # now hold that shut, each asserted here:
 #
 #   1. every Read, Grep and Glob grant is path-scoped, /proc denied
+#      to all three, and Bash denied outright
 #   2. raw model output and CLI stderr stay out of the upload
 #   3. the same key check runs before the comment and the upload, and
 #      drops everything if any file holds the key
@@ -90,12 +91,26 @@ upload_paths() {
 	done
 }
 
-@test 'every --allowedTools call also denies /proc' {
-	local allows denies
+@test 'every --allowedTools call denies Bash, and /proc to each tool' {
+	local allows denies rule
 	allows=$(flag_values allowedTools | wc -l)
-	denies=$(flag_values disallowedTools \
-		| grep -cF 'Read(//proc/**)' || true)
-	[[ $allows -eq $denies ]]
+	for rule in 'Bash' 'Read(//proc/**)' 'Grep(//proc/**)' \
+		'Glob(//proc/**)'; do
+		# Whole-rule match: `Bash(cat:*)` must not pass for `Bash`.
+		denies=$(flag_values disallowedTools | tr ',' '\n' \
+			| grep -cxF "$rule" || true)
+		[[ $allows -eq $denies ]] \
+			|| { echo "$rule: $denies of $allows" >&2; false; }
+	done
+}
+
+# The CLI runs read-only commands without a grant, so the deny above is
+# what holds; a grant would only suggest the tool is meant to be there.
+@test 'no --allowedTools grants Bash' {
+	local grants
+	grants=$(flag_values allowedTools | tr ',' '\n' \
+		| grep '^Bash' || true)
+	[[ -z $grants ]] || { echo "$grants" >&2; false; }
 }
 
 @test 'the upload leaves out raw output, payloads and stderr' {

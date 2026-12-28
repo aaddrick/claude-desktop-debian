@@ -672,8 +672,11 @@ jobs:
           # The prompt embeds attacker-controlled issue text; with
           # unrestricted Bash a prompt-injected investigator could
           # curl the ANTHROPIC_API_KEY off the runner. Read/Grep/Glob
-          # cover source verification; Bash is limited to `strings`
-          # for binary inspection (native .node helpers).
+          # cover source verification, and Bash is denied outright.
+          # Leaving it out of the allow list would not be enough: the
+          # CLI runs commands it counts as read-only (`strings`, `ls`,
+          # `cat`) without a grant, in a child that inherits the key,
+          # and only its own path check keeps them off environ.
           # Read, Grep and Glob are each scoped to the two trees the
           # prompt names, the checkout (`./`) and the reference source.
           # A bare grant allows any path, and this step's own
@@ -712,8 +715,8 @@ jobs:
           #   inspect a reject. None of the three is uploaded: they are
           #   unvalidated model output (GHSA-7xf3-6pcm-wmr9).
           if raw=$(timeout 1200s claude -p "$(cat /tmp/triage/investigate-prompt.txt)" \
-              --allowedTools "Read(./**),Read(//tmp/ref-source/**),Grep(./**),Grep(//tmp/ref-source/**),Glob(./**),Glob(//tmp/ref-source/**),Bash(strings:*),Bash(ls:*)" \
-              --disallowedTools "Read(//proc/**)" \
+              --allowedTools "Read(./**),Read(//tmp/ref-source/**),Grep(./**),Grep(//tmp/ref-source/**),Glob(./**),Glob(//tmp/ref-source/**)" \
+              --disallowedTools "Bash,Read(//proc/**),Grep(//proc/**),Glob(//proc/**)" \
               --output-format json \
               --json-schema "${schema}" \
               --model claude-sonnet-4-6 \
