@@ -560,6 +560,59 @@ async function Jqc(e,t=null,r={}){if(await mU(),gU().status!=="supported")return
 	[[ $status -ne 0 ]]
 }
 
+# 19.56994.1 shipped bytes for C1 (Ell): the "Download already in
+# progress" line is gone, so the anchor lost its tail and the tag build
+# went red (#1025). "The download" is the literal left in the function.
+# A and B are the 1.46388.2 lines; they did not change shape.
+CB_NOLOG='function zxn(){return process.platform,Rxn()}
+(0,t.spawn)(e,["-socket",RGt()],{stdio:["pipe","pipe","pipe"]})
+async function Ell(e,t=new AbortController,r={}){if(await mW(),gW().status!=="supported")return!1;if(_a((0,n.join)(JY(),N9t),FU.sha).catch((()=>void 0)),X3)return Scl?.join(r),X3;if(Dll())return Hcl(_u.Ready),!1;Hcl(_u.Downloading);let i=sKr("[downloadVM] The download",r);return t.signal.addEventListener("abort",(()=>i.join())),Scl=i,X3=Tll(e,t).then((e=>(Hcl(_u.Ready),e))).catch((e=>{throw Hcl(_u.NotDownloaded),hcl(e)})).finally(Fsl(t)).finally((()=>{X3=null})),X3}'
+
+@test "cowork C1: applies to 19.56994.1, without the in-progress line" {
+	_chunk 'index.chunk-test.js' "$CB_NOLOG"
+	run patch_cowork_bwrap
+	[[ $status -eq 0 ]]
+	[[ $output == *'C1: blocked foreground VM download when flagged'* ]]
+	grep -qF 'async function Ell(e,t=new AbortController,r={}){/*cowork-bwrap-dl*/if(process.platform==="linux"&&process.env.COWORK_VM_BACKEND==="bwrap"){return!1}if(await mW(),' \
+		"$BUILD/index.chunk-test.js"
+}
+
+@test "cowork C1: 19.56994.1 shape is idempotent on re-run" {
+	_chunk 'index.chunk-test.js' "$CB_NOLOG"
+	patch_cowork_bwrap
+	local first; first="$(cat "$BUILD/index.chunk-test.js")"
+	run patch_cowork_bwrap
+	[[ $status -eq 0 ]]
+	[[ $output == *'C1: foreground download block already applied'* ]]
+	[[ "$(cat "$BUILD/index.chunk-test.js")" == "$first" ]]
+}
+
+# The bundle has other `[downloadVM]` lines, in the worker this function
+# calls. Swapping one in keeps the tail from being loosened to the bare
+# prefix unnoticed.
+@test "cowork C1: another [downloadVM] line is not the tail" {
+	_chunk 'index.chunk-test.js' \
+		"${CB_NOLOG/The download/Insufficient disk space}"
+	run patch_cowork_bwrap
+	[[ $status -ne 0 ]]
+	[[ $output == *'matched no file'* ]]
+	run grep -qF 'cowork-bwrap-dl' "$BUILD/index.chunk-test.js"
+	[[ $status -ne 0 ]]
+}
+
+# A same-headed function with another `[downloadVM]` line, next to the
+# real one. The resolver accepts the chunk either way, so this pins the
+# node stage's own copy of the tail: loosened, it would count two sites.
+@test "cowork C1: a neighbour with another [downloadVM] line is not counted" {
+	_chunk 'index.chunk-test.js' "$CB_NOLOG
+async function Tll(e,t){return Q.warn(\"[downloadVM] Insufficient disk space\"),e}"
+	run patch_cowork_bwrap
+	[[ $status -eq 0 ]]
+	[[ $output == *'C1: blocked foreground VM download when flagged'* ]]
+	grep -qF 'async function Tll(e,t){return Q.warn(' \
+		"$BUILD/index.chunk-test.js"
+}
+
 @test "cowork C1: still applies to the 1.37937.3 destructure shape" {
 	_chunk 'index.chunk-test.js' "$CB_OLD"
 	run patch_cowork_bwrap

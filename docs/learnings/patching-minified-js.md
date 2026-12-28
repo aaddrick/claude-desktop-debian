@@ -578,6 +578,11 @@ exactly-one assertion stays. And the literal is a *prefix* of the
 message, cut before `, waiting...`, so a future re-emission as a
 template with an interpolation hole cannot split it.
 
+Developer strings go too. 19.56994.1 dropped the "already in progress"
+line and changed nothing else in the function (#1025), so the terminus
+now accepts either that line or `[downloadVM] The download`, a second
+literal in the same function.
+
 One new trap the widening exposed: a body budget generous enough for
 the real function is also generous enough to absorb the patch's own
 injected gate on a re-run, which makes the marker allowance from the
