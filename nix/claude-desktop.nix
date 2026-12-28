@@ -33,6 +33,7 @@
   autoPatchelfHook,
   addDriverRunpath,
   makeWrapper,
+  wrapGAppsHook3,
   asar,
   # DT_NEEDED of the main Electron ELF (objdump -p on 1.18286.0)
   alsa-lib,
@@ -170,6 +171,7 @@ stdenv.mkDerivation {
     dpkg
     autoPatchelfHook
     makeWrapper
+    wrapGAppsHook3
     asar
   ];
 
@@ -263,7 +265,9 @@ stdenv.mkDerivation {
     # the correct one for any that did.
     mkdir -p $out
     cp -a usr/lib usr/share $out/
-    makeWrapper $out/lib/claude-desktop/claude-desktop \
+    # makeShellWrapper: the GApps hook makes makeWrapper the binary
+    # variant, which has no --run.
+    makeShellWrapper $out/lib/claude-desktop/claude-desktop \
       $out/bin/claude-desktop \
       --prefix VK_ADD_DRIVER_FILES : \
         "${addDriverRunpath.driverLink}/share/vulkan/icd.d" \

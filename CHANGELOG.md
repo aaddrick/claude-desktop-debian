@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Fixed
+
+- The Nix package no longer renders oversized on Plasma Wayland with display scaling (170% came out at 289%). The wrapper did not provide the GSettings schemas, so GTK fell back to the font DPI Plasma writes for XWayland apps, and Chromium applied it on top of the display scale. The package now uses `wrapGAppsHook3`
+
 ### Security
 
 - The issue-triage investigator can no longer read its own environment, which holds the Anthropic API key. Its `Read` tool was allowed on any path, and the pinned CLI returns the environment from `/proc/self/task/<tid>/environ`, so issue text that talked the model into copying the value could have put the key in the run's artifact, which any signed-in user can download. `Read`, `Grep` and `Glob` are now limited to the checkout and the reference source, `/proc` is denied to all three, `Bash` is off, the raw model output and CLI stderr are no longer uploaded, the job posts no comment and uploads nothing if any of its files holds the key, and an issue naming an `environ` path goes to a maintainer instead of the model. CI only; no package is affected. Reported by @yannicklescure (GHSA-7xf3-6pcm-wmr9)
