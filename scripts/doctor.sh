@@ -1106,10 +1106,11 @@ _doctor_check_appimage_version() {
 #
 # doctor.sh is installed WITHOUT official-deb.sh, so the resolver is
 # embedded here rather than sourced. It reuses the same RS='' Packages
-# stanza parse as resolve_official_deb in scripts/setup/official-deb.sh
-# (kept in lock-step by hand). Network-optional: a missing curl, an
-# unsupported arch, or an unreachable pool is an _info skip, never a
-# failure.
+# stanza parse and exact Package match as resolve_official_deb in
+# scripts/setup/official-deb.sh (kept in lock-step by hand), but not its
+# signature check: the result is only a version shown to the user.
+# Network-optional: a missing curl, an unsupported arch, or an
+# unreachable pool is an _info skip, never a failure.
 #
 # Reads the installed upstream version from the _installed_pkg_version
 # global recorded by _doctor_check_pkg_version — the part before the
@@ -1136,14 +1137,21 @@ _check_official_drift() {
 
 	local newest
 	newest=$(curl -fsS --max-time 8 "$index_url" 2>/dev/null | awk -v RS='' '
-		/^Package: claude-desktop\n/ || $1 == "Package:" {
-			v = ""
+		{
+			p = v = ""
 			n = split($0, lines, "\n")
 			for (i = 1; i <= n; i++) {
-				if (lines[i] ~ /^Version: /) v = substr(lines[i], 10)
+				if (lines[i] ~ /^Package: /) p = substr(lines[i], 10)
+				else if (lines[i] ~ /^Version: /) v = substr(lines[i], 10)
 			}
-			if (v != "") print v
+			if (p == "claude-desktop" && v != "") print v
 		}' | sort -V | tail -1)
+
+	# Shown to the user and compared, so only a plain dotted version.
+	if [[ -n $newest && ! $newest =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+		_info 'Version drift: skipped (unexpected version in the pool index)'
+		return 0
+	fi
 
 	if [[ -z $newest ]]; then
 		_info 'Version drift: skipped (offline or pool unreachable)'
