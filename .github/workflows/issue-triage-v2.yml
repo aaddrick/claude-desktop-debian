@@ -672,8 +672,24 @@ jobs:
           # The prompt embeds attacker-controlled issue text; with
           # unrestricted Bash a prompt-injected investigator could
           # curl the ANTHROPIC_API_KEY off the runner. Read/Grep/Glob
-          # cover source verification; Bash is limited to `strings`
-          # for binary inspection (native .node helpers). Denied tool
+          # cover source verification, and Bash is denied outright.
+          # Leaving it out of the allow list would not be enough: the
+          # CLI runs commands it counts as read-only (`strings`, `ls`,
+          # `cat`) without a grant, in a child that inherits the key,
+          # and only its own path check keeps them off environ.
+          # Read, Grep and Glob are each scoped to the two trees the
+          # prompt names, the checkout (`./`) and the reference source.
+          # A bare grant allows any path, and this step's own
+          # environment, key included, is readable at
+          # /proc/self/task/<tid>/environ, a path the pinned CLI's
+          # device-file guard does not block (GHSA-7xf3-6pcm-wmr9).
+          # Grep needs its own scope: a bare `Grep` reads any file
+          # whatever the Read rules say, and its "binary file matches"
+          # answer on environ is a yes/no oracle for the key. Dropping
+          # Grep and Glob instead removes them from the session.
+          # `/proc` is denied outright as a second layer (deny wins over
+          # every allow, for all three tools), so widening the allow
+          # list later cannot reopen it. Denied tool
           # calls fail closed — the model adapts or the finding dies
           # in Stage 5. `--json-schema` constrains the FINAL message;
           # tool-call intermediates flow freely. Per CLI docs,
@@ -694,12 +710,13 @@ jobs:
           #   reliable way to capture the exit code and branch on it.
           #   Matters because a timeout (exit 124) must fall through to
           #   8b gracefully, not fail the whole step.
-          # * Stderr to an archived log file so a silent hang is
-          #   post-mortem debuggable.
-          # * Raw response + extracted payload archived before schema
-          #   checks so a reject still leaves artifacts to inspect.
+          # * Stderr to a log file and the raw response + extracted
+          #   payload saved before schema checks, so later steps can
+          #   inspect a reject. None of the three is uploaded: they are
+          #   unvalidated model output (GHSA-7xf3-6pcm-wmr9).
           if raw=$(timeout 1200s claude -p "$(cat /tmp/triage/investigate-prompt.txt)" \
-              --allowedTools "Read,Grep,Glob,Bash(strings:*),Bash(ls:*)" \
+              --allowedTools "Read(./**),Read(//tmp/ref-source/**),Grep(./**),Grep(//tmp/ref-source/**),Glob(./**),Glob(//tmp/ref-source/**)" \
+              --disallowedTools "Bash,Read(//proc/**),Grep(//proc/**),Glob(//proc/**)" \
               --output-format json \
               --json-schema "${schema}" \
               --model claude-sonnet-4-6 \
@@ -1976,6 +1993,27 @@ jobs:
             apply_if_valid "${cat}"
           done
 
+      # The comment is public the moment it posts, so the key check runs
+      # here too, not only before the upload. On a hit this step fails
+      # and the comment is never posted. Same script as the scrub below;
+      # tests/triage-investigator-scope.bats keeps the two identical
+      # (GHSA-7xf3-6pcm-wmr9).
+      - name: Check for the API key before commenting
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          [[ -n "${ANTHROPIC_API_KEY}" && -d /tmp/triage ]] || exit 0
+          # grep exits 1 only when every file is clean. A hit (0) or a
+          # scan error (2) drops the folder: fail closed.
+          rc=0
+          printf '%s\n' "${ANTHROPIC_API_KEY}" \
+            | grep -rlF -f - /tmp/triage/ || rc=$?
+          if [[ "${rc}" != 1 ]]; then
+            rm -rf /tmp/triage
+            echo "::error::Triage artifacts dropped (grep exit ${rc}): a file held the API key or the scan failed. Rotate the key on a hit."
+            exit 1
+          fi
+
       - name: Post comment
         if: inputs.dry_run != true
         env:
@@ -2037,10 +2075,38 @@ jobs:
             echo "| Deferral reason (if applicable) | ${REASON_TEXT:-n/a} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Artifacts on a public repo can be downloaded by any signed-in
+      # user, and the model's raw output lands here before any
+      # validation (GHSA-7xf3-6pcm-wmr9). The raw responses, the
+      # extracted payloads and the CLI's stderr stay out of the upload;
+      # the scrub below drops the whole folder if any remaining file
+      # still holds the API key verbatim, and fails the job so the run
+      # is looked at. The key goes to grep on stdin, not argv.
+      - name: Scrub artifacts for the API key
+        if: always()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          [[ -n "${ANTHROPIC_API_KEY}" && -d /tmp/triage ]] || exit 0
+          # grep exits 1 only when every file is clean. A hit (0) or a
+          # scan error (2) drops the folder: fail closed.
+          rc=0
+          printf '%s\n' "${ANTHROPIC_API_KEY}" \
+            | grep -rlF -f - /tmp/triage/ || rc=$?
+          if [[ "${rc}" != 1 ]]; then
+            rm -rf /tmp/triage
+            echo "::error::Triage artifacts dropped (grep exit ${rc}): a file held the API key or the scan failed. Rotate the key on a hit."
+            exit 1
+          fi
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: triage-v2-phase-4-issue-${{ needs.gate.outputs.issue_number }}
-          path: /tmp/triage/
+          path: |
+            /tmp/triage/
+            !/tmp/triage/*-raw.json
+            !/tmp/triage/*-payload.txt
+            !/tmp/triage/*-stderr.log
           retention-days: 14
