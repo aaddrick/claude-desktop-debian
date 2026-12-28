@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: main-branch-auto-update
@@ -23,9 +23,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        # No token here, and no credentials left in .git/config: the
+        # PAT reaches only the push step below (GHSA-rpx9-7387-pwmh).
         with:
           fetch-depth: 0
-          token: ${{ secrets.GH_PAT }}
+          persist-credentials: false
 
       - name: Resolve newest official versions
         id: resolve
@@ -56,15 +58,21 @@ jobs:
             echo "::warning::Failed to resolve arm64 official package"
           fi
 
+      # Every value below reaches the scripts through env:, never as
+      # ${{ }} in run:, so no field of the official index (or of a repo
+      # variable) is ever parsed as shell (GHSA-rpx9-7387-pwmh).
       - name: Check if update needed
         id: check_update
+        env:
+          AMD64_VERSION: ${{ steps.resolve.outputs.amd64_version }}
+          ARM64_VERSION: ${{ steps.resolve.outputs.arm64_version }}
+          AMD64_FILENAME: ${{ steps.resolve.outputs.amd64_filename }}
+          ARM64_FILENAME: ${{ steps.resolve.outputs.arm64_filename }}
+          STORED_CLAUDE_VERSION: ${{ vars.CLAUDE_DESKTOP_VERSION }}
+          REPO_VERSION: ${{ vars.REPO_VERSION }}
         run: |
-          AMD64_VERSION="${{ steps.resolve.outputs.amd64_version }}"
-          ARM64_VERSION="${{ steps.resolve.outputs.arm64_version }}"
           CURRENT_PIN=$(grep -oP "^OFFICIAL_DEB_VERSION='\K[^']+" \
             scripts/setup/official-deb.sh)
-          STORED_CLAUDE_VERSION="${{ vars.CLAUDE_DESKTOP_VERSION }}"
-          REPO_VERSION="${{ vars.REPO_VERSION }}"
 
           echo "Resolved amd64 version: $AMD64_VERSION"
           echo "Resolved arm64 version: $ARM64_VERSION"
@@ -104,9 +112,7 @@ jobs:
             # no release (#859). Only tag once both files answer a HEAD 200;
             # the next scheduled run picks the version up otherwise.
             source scripts/setup/official-deb.sh
-            for pool_path in \
-              "${{ steps.resolve.outputs.amd64_filename }}" \
-              "${{ steps.resolve.outputs.arm64_filename }}"; do
+            for pool_path in "$AMD64_FILENAME" "$ARM64_FILENAME"; do
               if ! official_deb_pool_ready "$pool_path"; then
                 echo "pool lag — $pool_path is indexed but not yet" \
                   "fetchable; skipping until it is"
@@ -129,19 +135,21 @@ jobs:
 
       - name: Update official-deb.sh pins
         if: steps.check_update.outputs.update_needed == 'true'
+        env:
+          VER: ${{ steps.check_update.outputs.claude_version }}
+          AMD64_FILENAME: ${{ steps.resolve.outputs.amd64_filename }}
+          AMD64_SHA256: ${{ steps.resolve.outputs.amd64_sha256 }}
+          ARM64_FILENAME: ${{ steps.resolve.outputs.arm64_filename }}
+          ARM64_SHA256: ${{ steps.resolve.outputs.arm64_sha256 }}
         run: |
-          VER="${{ steps.check_update.outputs.claude_version }}"
-          AMD64_FILENAME="${{ steps.resolve.outputs.amd64_filename }}"
-          AMD64_SHA256="${{ steps.resolve.outputs.amd64_sha256 }}"
-          ARM64_FILENAME="${{ steps.resolve.outputs.arm64_filename }}"
-          ARM64_SHA256="${{ steps.resolve.outputs.arm64_sha256 }}"
-
           f="scripts/setup/official-deb.sh"
 
           # The resolver's Filename: field is already pool-relative, so it
           # drops straight into the OFFICIAL_DEB_POOL_* pins. Each sed
           # anchors on ^NAME= so the five pin lines rewrite unambiguously.
-          # '|' delimiter clears the '/' in the pool paths.
+          # '|' delimiter clears the '/' in the pool paths. The resolver
+          # has already refused any value with a quote, '|', '&' or '\',
+          # so none of them can break out of the sed or the quoted pin.
           sed -i "s|^OFFICIAL_DEB_VERSION=.*|OFFICIAL_DEB_VERSION='$VER'|" "$f"
           sed -i "s|^OFFICIAL_DEB_POOL_AMD64=.*|OFFICIAL_DEB_POOL_AMD64='$AMD64_FILENAME'|" "$f"
           sed -i "s|^OFFICIAL_DEB_SHA256_AMD64=.*|OFFICIAL_DEB_SHA256_AMD64='$AMD64_SHA256'|" "$f"
@@ -153,6 +161,10 @@ jobs:
 
       - name: Update Nix SRI hashes
         if: steps.check_update.outputs.update_needed == 'true'
+        env:
+          VER: ${{ steps.check_update.outputs.claude_version }}
+          AMD64_SHA256: ${{ steps.resolve.outputs.amd64_sha256 }}
+          ARM64_SHA256: ${{ steps.resolve.outputs.arm64_sha256 }}
         run: |
           NIX_FILE="nix/claude-desktop.nix"
 
@@ -163,10 +175,6 @@ jobs:
             echo "::warning::no version line in $NIX_FILE; skipping SRI update"
             exit 0
           fi
-
-          VER="${{ steps.check_update.outputs.claude_version }}"
-          AMD64_SHA256="${{ steps.resolve.outputs.amd64_sha256 }}"
-          ARM64_SHA256="${{ steps.resolve.outputs.arm64_sha256 }}"
 
           # The APT Packages index SHA-256 is authoritative — no download.
           # Convert the hex digest to the SRI (base64) form Nix expects.
@@ -189,15 +197,20 @@ jobs:
         if: steps.check_update.outputs.update_needed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
+          VER: ${{ steps.check_update.outputs.claude_version }}
+          NEW_TAG: ${{ steps.check_update.outputs.new_tag }}
         run: |
-          VER="${{ steps.check_update.outputs.claude_version }}"
-          NEW_TAG="${{ steps.check_update.outputs.new_tag }}"
-
           # Check if we have a PAT
-          if [ -z "$GH_TOKEN" ]; then
+          if [[ -z $GH_TOKEN ]]; then
             echo "Error: GH_PAT secret is not configured"
             exit 1
           fi
+
+          # The checkout left no credentials behind; git pushes through
+          # gh's credential helper, which reads GH_TOKEN in this step
+          # only. The PAT (not GITHUB_TOKEN) is what lets the tag push
+          # start the release build.
+          gh auth setup-git
 
           # Configure git
           git config user.name "github-actions[bot]"

@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — 
 
 <!-- Updated automatically by check-claude-version; will be current at release time. -->
 
+### Security
+
+- The nightly version check now accepts Anthropic's Packages index only through their signed `Release` file, checked against Anthropic's key (fingerprint pinned) and read by the hash that file lists. It used to fetch the index without checking the signature, splice its `Version`, `Filename` and `SHA256` fields into the job's shell scripts, and keep the PAT in `.git/config` for every step, so a tampered index could run commands with the PAT in reach or set the pin, tag and release. The fields must now have their exact shapes, every value reaches the scripts as an environment variable, and only the push step holds the PAT. The resolver (and `--doctor`'s version-drift check) also stopped accepting entries for any package other than `claude-desktop`. Reported by @yannicklescure (GHSA-rpx9-7387-pwmh)
+
 ## [v3.3.27] — 2026-12-25
 
 ### Fixed
