@@ -33,13 +33,43 @@ rotate_log_file() {
 	mv -f "$log_file" "$log_file.1" 2>/dev/null || return 0
 }
 
+# Make each existing FILE 0600. Symlinks are left alone, so this never
+# chmods something a link points at.
+# Usage: _tighten_files FILE...
+_tighten_files() {
+	local f
+	for f in "$@"; do
+		[[ -f $f && ! -L $f ]] && chmod 600 "$f" 2>/dev/null
+	done
+	return 0
+}
+
+# Create the log 0600 if it does not exist yet. Called before each
+# first write instead of creating it in setup_logging, so a launch that
+# logs nothing still leaves no log.
+_ensure_private_log() {
+	[[ -n ${log_file:-} ]] || return 0
+	[[ -e $log_file || -L $log_file ]] \
+		|| (umask 077 && : >> "$log_file") 2>/dev/null
+	return 0
+}
+
 # Setup logging directory and file
 # Sets: log_dir, log_file
+#
+# The log holds Electron's raw output and config-backups/ below it
+# holds copies of the MCP config, whose env blocks often carry API
+# keys. So the folder is 0700 and the log 0600 whatever the umask, and
+# an existing install's looser modes are tightened here
+# (GHSA-gjfj-hprp-x5qm). The launcher sets no global umask on purpose:
+# that would also change the files the app and MCP servers create.
 setup_logging() {
 	log_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-desktop-debian"
-	mkdir -p "$log_dir" || return 1
+	(umask 077 && mkdir -p "$log_dir") || return 1
+	chmod 700 "$log_dir" 2>/dev/null
 	log_file="$log_dir/launcher.log"
 	rotate_log_file
+	_tighten_files "$log_file" "$log_file".[0-9]
 	return 0
 }
 
@@ -69,6 +99,7 @@ log_message() {
 		msg=$(printf '%s' "$msg" \
 			| sed -E 's#(claude://[^ ?#]*)([?#])[^ ]*#\1\2<redacted>#gI')
 	fi
+	_ensure_private_log
 	echo "$msg" >> "$log_file"
 }
 
@@ -1090,7 +1121,12 @@ backup_user_config() {
 	backup_dir="$backup_dir/config-backups"
 	local keep=5
 
-	mkdir -p "$backup_dir" 2>/dev/null || return 0
+	# 0700 folder, 0600 copies: see setup_logging. Existing backups
+	# from before that are tightened too, since they outlive the
+	# source's own mode for five rotations.
+	(umask 077 && mkdir -p "$backup_dir") 2>/dev/null || return 0
+	chmod 700 "$backup_dir" 2>/dev/null
+	_tighten_files "$backup_dir"/*
 
 	local -a sources=("$config_dir/claude_desktop_config.json")
 
@@ -1127,8 +1163,9 @@ backup_user_config() {
 				mv -f "$backup_dir/$flat.$i" \
 					"$backup_dir/$flat.$((i + 1))" 2>/dev/null
 		done
-		cp -f "$src" "$newest" 2>/dev/null && \
-			log_message "Backed up $flat (keep $keep)"
+		(umask 077 && cp -f "$src" "$newest") 2>/dev/null \
+			&& chmod 600 "$newest" 2>/dev/null \
+			&& log_message "Backed up $flat (keep $keep)"
 	done
 }
 
@@ -1675,12 +1712,14 @@ run_electron_and_cleanup() {
 	if fifo_dir=$(mktemp -d "${TMPDIR:-/tmp}/claude-launcher.XXXXXX" \
 		2>/dev/null) && mkfifo "$fifo_dir/electron.out" 2>/dev/null; then
 		fifo="$fifo_dir/electron.out"
+		_ensure_private_log
 		_electron_output_filter < "$fifo" >> "$log_file" &
 		filter_pid=$!
 		"$@" > "$fifo" 2>&1 &
 		_electron_child_pid=$!
 	else
 		[[ -n ${fifo_dir:-} ]] && rm -rf "$fifo_dir"
+		_ensure_private_log
 		"$@" >> "$log_file" 2>&1 &
 		_electron_child_pid=$!
 	fi

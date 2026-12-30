@@ -266,7 +266,7 @@ _doctor_check_bwrap_mounts() {
 
 	local mounts_json=''
 	if [[ $parser == 'python3' ]]; then
-		mounts_json=$(python3 - "$config_file" 2>/dev/null <<'PYEOF'
+		mounts_json=$(python3 -I - "$config_file" 2>/dev/null <<'PYEOF'
 import json, sys
 try:
     with open(sys.argv[1]) as f:
@@ -300,7 +300,7 @@ JSEOF
 
 	local parsed_output=''
 	if [[ $parser == 'python3' ]]; then
-		parsed_output=$(python3 - "$mounts_json" 2>/dev/null <<'PYEOF'
+		parsed_output=$(python3 -I - "$mounts_json" 2>/dev/null <<'PYEOF'
 import json, sys
 def fmt(p):
     if isinstance(p, str):
@@ -2101,13 +2101,17 @@ run_doctor() {
 	local mcp_config="$config_dir/claude_desktop_config.json"
 	if [[ -f $mcp_config ]]; then
 		if command -v python3 &>/dev/null; then
-			if python3 -c \
+			# -I: isolated mode. Without it python3 puts the current
+			# directory first on sys.path, so a json.py wherever the
+			# user ran --doctor from would run as them
+			# (GHSA-gjfj-hprp-x5qm). Every python3 call here uses it.
+			if python3 -I -c \
 			"import json,sys; json.load(open(sys.argv[1]))" \
 			"$mcp_config" 2>/dev/null; then
 				_pass "MCP config: valid JSON ($mcp_config)"
 				# Check if any MCP servers are configured
 				local server_count
-				server_count=$(python3 -c "
+				server_count=$(python3 -I -c "
 import json,sys
 with open(sys.argv[1]) as f:
     cfg = json.load(f)
@@ -2118,7 +2122,8 @@ print(len(servers))
 			else
 				_fail "MCP config: invalid JSON"
 				_info "Fix: Check $mcp_config for syntax errors"
-				_info "Tip: python3 -m json.tool '$mcp_config' to see the error"
+				_info "Tip: python3 -I -m json.tool '$mcp_config'" \
+					'to see the error'
 			fi
 		elif command -v node &>/dev/null; then
 			if node -e \
