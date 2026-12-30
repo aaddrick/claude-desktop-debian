@@ -809,6 +809,16 @@ AppImage users download the newest release, or let Gear Lever update it.
 
 `claude-desktop-unofficial --doctor` reports the same condition as `Version drift: official pool has X, this install packages Y`. If the doctor shows no drift after an upgrade and a restart and the banner is still there, open an issue with the doctor output.
 
+To hide the banner instead, turn on Claude Desktop's own `disableAutoUpdates` setting ([#1018](https://github.com/aaddrick/claude-desktop-debian/issues/1018)). It also stops the app's background Claude Code updates and its browser extension update checks, so the packages do not set it for you. If `/etc/claude-desktop/managed-settings.json` already exists, add the key to it by hand; this command replaces the file:
+
+```bash
+sudo install -d -m 755 /etc/claude-desktop
+echo '{"disableAutoUpdates": true}' |
+	sudo install -m 644 /dev/stdin /etc/claude-desktop/managed-settings.json
+```
+
+Then restart Claude. The app ignores the file unless both it and `/etc/claude-desktop` are owned by root and not writable by group or others. The official package reads the same file, so the setting applies to both if you have both installed. To undo it, remove the key and restart.
+
 ### MDM org plugins disappeared after upgrading to v3.3.22 ([#1002](https://github.com/aaddrick/claude-desktop-debian/issues/1002))
 
 The app reads org plugins from `/etc/claude-desktop/org-plugins`. Up to v3.3.21 this project patched in its own path, `/etc/claude/org-plugins`; Claude Desktop 18.35363.2 ships a Linux path of its own, so the patch was retired and nothing reads the old directory. `--doctor` names the plugins that were left behind:
