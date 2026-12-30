@@ -33,11 +33,11 @@ OFFICIAL_APT_KEY_FPR='31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE'
 
 # Pinned artifact per architecture, seeded from the Packages indexes on
 # 2026-07-04. Bumped by check-claude-version after the rebase lands.
-OFFICIAL_DEB_VERSION='20.3155.2'
-OFFICIAL_DEB_POOL_AMD64='pool/main/c/claude-desktop/claude-desktop_20.3155.2_amd64.deb'
-OFFICIAL_DEB_SHA256_AMD64='e99991bef3885b50237c0abd65259d2c501f1d4f86638efc708320f0e9dbcdd0'
-OFFICIAL_DEB_POOL_ARM64='pool/main/c/claude-desktop/claude-desktop_20.3155.2_arm64.deb'
-OFFICIAL_DEB_SHA256_ARM64='0f4e299dbffd9cec7bc96be3cdfdbe4f0576fa1e24559f30caa27ff7ddb3ce67'
+OFFICIAL_DEB_VERSION='20.10192.0'
+OFFICIAL_DEB_POOL_AMD64='pool/main/c/claude-desktop/claude-desktop_20.10192.0_amd64.deb'
+OFFICIAL_DEB_SHA256_AMD64='313e8ac26ff2a2964d8af8c9b85197edcb6897fd1e27bbbe1aaa25241ab762ad'
+OFFICIAL_DEB_POOL_ARM64='pool/main/c/claude-desktop/claude-desktop_20.10192.0_arm64.deb'
+OFFICIAL_DEB_SHA256_ARM64='6c78539db1566d2282727a2847f2619bd8dda26dc85a33342d65765a0cc9eb84'
 
 # Set official_deb_url/sha256/filename from the pinned block for the
 # current (or given) architecture.
