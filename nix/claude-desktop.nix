@@ -89,7 +89,7 @@
 let
   # Bumped automatically by .github/workflows/check-claude-version.yml;
   # mirrors OFFICIAL_DEB_VERSION in scripts/setup/official-deb.sh.
-  version = "20.10192.0";
+  version = "20.10192.1";
 
   poolBase = "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop";
 
@@ -150,11 +150,11 @@ let
   srcs = {
     x86_64-linux = {
       url = "${poolBase}/claude-desktop_${version}_amd64.deb";
-      hash = "sha256-MT6Kwm/yopZNivjJuFGX7ctol/0eJ7u+GqolJBq3Yq0=";
+      hash = "sha256-DJz/qqGj0PjlK5UDUe65M48RCmfr8qLf7bAXrtBaK2E=";
     };
     aarch64-linux = {
       url = "${poolBase}/claude-desktop_${version}_arm64.deb";
-      hash = "sha256-bHhTnbFWbSKCcnooR/Jhm9jdom3IWjM0LWV2WgzJ64Q=";
+      hash = "sha256-dCVT/kyLJ0CKVKsC5eA2boo+E1GIlmOW2p5Iz5j0Jz4=";
     };
   };
 in
