@@ -4,13 +4,13 @@ Hash: SHA512
 Origin: claude-desktop-debian
 Label: Claude Desktop for Linux
 Codename: stable
-Date: Wed, 30 Dec 2026 01:20:38 UTC
+Date: Thu, 31 Dec 2026 01:19:16 UTC
 Architectures: amd64 arm64
 Components: main
 Description: Claude Desktop unofficial Linux packages
 MD5Sum:
- c5cdb6933ac5154c904cd79656ac1fc4 1978 main/binary-amd64/Packages
- d98b20e88fac54c29b7ba8d8203ce3d8 996 main/binary-amd64/Packages.gz
+ 81b9293cd7a786a681afc7a6815adf55 1978 main/binary-amd64/Packages
+ 0cea28b35697991a40f3a88a0925be6c 1000 main/binary-amd64/Packages.gz
  a2caf00b1736931b4559667c8bf5a6b1 2032 main/dep11/Components-amd64.yml
  c42448b3382ca36891d9fd26b1e32258 10240 main/dep11/icons-48x48.tar
  35cc535707ac9c44e8d95a3ee4a4579b 10240 main/dep11/icons-64x64.tar
@@ -20,14 +20,14 @@ MD5Sum:
  137e8173c1c20305592659c29cd484d0 5835 main/dep11/icons-64x64.tar.gz
  69b8822b1a32f40dafaf91d58617c07f 17506 main/dep11/icons-128x128.tar.gz
  02bfdb0962fdcbc813da34967372124d 152 main/binary-amd64/Release
- f835ad9eb67a1cf7d9589ee5ea240684 1990 main/binary-arm64/Packages
- 9fb3204e6985fd95fcd1f82b9becd6de 1002 main/binary-arm64/Packages.gz
+ 23a71883f8380574cc5bc22766637f56 1990 main/binary-arm64/Packages
+ aaf52ffcacfc5078c9ab2d28ec2e7ea5 1005 main/binary-arm64/Packages.gz
  a2caf00b1736931b4559667c8bf5a6b1 2032 main/dep11/Components-arm64.yml
  f3da0024aea2fcd605593a480830f01e 896 main/dep11/Components-arm64.yml.gz
  a34b0e690522268f14683fbce7f31005 152 main/binary-arm64/Release
 SHA1:
- 00120798c1186f729eaacdbe9ccbfd0b8564fcec 1978 main/binary-amd64/Packages
- 68c5711d3ddbce7e17dda08a9babeacd34a8701b 996 main/binary-amd64/Packages.gz
+ 6b6251dd431201868bca72ae972bab31c3f299e6 1978 main/binary-amd64/Packages
+ 2c00a0f625eb60cdafa2c2842d7846bc2cdee274 1000 main/binary-amd64/Packages.gz
  b9be377a25fa9c6b124ce19c6ecf9d4223041f96 2032 main/dep11/Components-amd64.yml
  ac4afe934a291efc3fdf55c1f28ca4e069b5b736 10240 main/dep11/icons-48x48.tar
  6d75a35930ce8ffcf51e24bf42306dbe69e11fa2 10240 main/dep11/icons-64x64.tar
@@ -37,14 +37,14 @@ SHA1:
  cb8d2916bf0c63103537fc13b33999f6b6275687 5835 main/dep11/icons-64x64.tar.gz
  aa5bb3c880219f9d68cf660cd7664a7d4d57d0ac 17506 main/dep11/icons-128x128.tar.gz
  7e6572fbede38f2753bbf46197b1db20fc4c57a0 152 main/binary-amd64/Release
- 4c810f71eef4c082748a126d512a7aeda580c3e5 1990 main/binary-arm64/Packages
- 728bdfdd26a50d37872ac07c4fb15aaf8a0fc312 1002 main/binary-arm64/Packages.gz
+ 11052311a3ce24930e51ba356864835ec08bd4b1 1990 main/binary-arm64/Packages
+ d18def016cb619171ce6e0a6a016ab9c5abb3fc8 1005 main/binary-arm64/Packages.gz
  b9be377a25fa9c6b124ce19c6ecf9d4223041f96 2032 main/dep11/Components-arm64.yml
  201bdc89aabcb2eb88a85ca6e857793cbd1d082b 896 main/dep11/Components-arm64.yml.gz
  9802bd79bf2009c5180e1df0d99da2dc7ba8f2f4 152 main/binary-arm64/Release
 SHA256:
- 7b8af930fe43d83822070ce5be27df85ae0c380793f97cc2095f334aa85f627b 1978 main/binary-amd64/Packages
- cefc18b31e66cf7572ace279a84539892a0b3c06b0a186d005db9d5b86b1f9b0 996 main/binary-amd64/Packages.gz
+ ae9bfed2c8ee0bb6c6566b58f3c591d7db2026b071a1902da766481d8e538d32 1978 main/binary-amd64/Packages
+ ce17afa9fab07e449408968dbec6f9e67b670a89dc52259d202205f8ce9604e3 1000 main/binary-amd64/Packages.gz
  88bb01875a7b2f69efad5c83e0fe7f8fcfd125f4d3b1a436f6bc0dcefa3e418c 2032 main/dep11/Components-amd64.yml
  b2dfd153b995cb9d92ebd4a2f14fb62d5a282d0b5a3c2d03a9df8ae73f06d7bd 10240 main/dep11/icons-48x48.tar
  fbf855288c4fb08da862ecad470015683ed342f9b085e5cd94962fa8b54fe970 10240 main/dep11/icons-64x64.tar
@@ -54,24 +54,24 @@ SHA256:
  3890330b758a5f6be1be0f815ee929e114a941df1ba23e5061b4c6b44e37a90b 5835 main/dep11/icons-64x64.tar.gz
  f8fba6e6f03adaef6a9c3e10099c74907084c06f7191aaa860bdf282c7c9dde4 17506 main/dep11/icons-128x128.tar.gz
  2a288260d0eff0aee3beac611d50b711a495e6eaf053fffddf35ebdf498b0247 152 main/binary-amd64/Release
- 417a9f115799ff25510aceca7359cedaaa7ae78d41afa71ffcc1ca6acf679c58 1990 main/binary-arm64/Packages
- c544ce7473a45b0ece2edabfcc5c08c3f8bc3220b2fa9fe65000ee2dcf93c901 1002 main/binary-arm64/Packages.gz
+ 856f3d3282a40ae618b4e9b6c51b220bb51c77daac7498251bd680054d160910 1990 main/binary-arm64/Packages
+ f728039ab0fadd191f90ccd10b2e452cba66705ff70bdc66e1a30da3699d5c1b 1005 main/binary-arm64/Packages.gz
  88bb01875a7b2f69efad5c83e0fe7f8fcfd125f4d3b1a436f6bc0dcefa3e418c 2032 main/dep11/Components-arm64.yml
  b904cb0385f1e3eeacb3996dc350584243b97a494f279c735096a12a5a3da24d 896 main/dep11/Components-arm64.yml.gz
  96728c0041e79a804531562cb2d8fb2e94869e09578537b2bc0afacf3de7025e 152 main/binary-arm64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEE96Grt/VF6QXwc8RWeM6R1yqp6bkFAms0XGYACgkQeM6R1yqp
-6blcQxAAnZoRbYmtG0/U2kV4yk/T3OwJtqTLFIUrq00eI9ch/aCgVk2c2g+hL1kN
-nyo4bWUpBZ2CDlZ4b+SHZbJtFUhIF84DQ+02GEurBRzTDFsyjlcT/nV5vUs2xZF/
-DAQyBUt98rHPMAgSgPetOIMLn0H8Ok1piWpUjo+fSJshu5/onfGe07WLjfURK50w
-E+LoD7cNt4gz1zBHwhYhnBFBPtLM4xRxi3iEubMqjc1jZW9z/NjR2Jov+ISrONRL
-dZMhmeHLvsCR6Zfh5PYX8vSY164eKJXdTTecYfa9wiMe0CF/Kh6hK2VLZ6Lu4YmJ
-enDotviKGyFQika+d8+seZRd/tVPpYAhN7Cx9a6tOzOTOjzpn+0Phbh/VA0p1krf
-oBZZ815Z2ouBvPE00veeqVndalLIW6HYGBJvshROm1OgRCXHYnehVunyODwlHcb9
-PH+pZQvtaC6tyHhIAib9Cdd9mgJoLpA8i/baY+y8SfjZEsvKKYjI7aNerWdUKqTQ
-GP7ajv/wOwxJZBj0tnL5Mx0Unx5va6KqKEGVcDIbdwjmNaIIaA2UByb7TFzl99up
-p8BLgrLWsQ+8Y3hKuhvDvhcoPiJuf+Ni1fOgo/y9dKhv1vjetp19mRgLaSh8Pm5R
-71Zpt950/s4KRXwxOB+HlG8q62qiiV46/uODQHJdFiiysrsuXA8=
-=hNMm
+iQIzBAEBCgAdFiEE96Grt/VF6QXwc8RWeM6R1yqp6bkFAms1rZQACgkQeM6R1yqp
+6bkV8g/9EuuhjN+pkjkK4GYyFG6jENyi5xNU2hT3bLUiQDja+zrBdqd0eq70nguj
+AfGegy+ztouiLvDBo7Leea7N7P1PzEjrHbbcijiYqWRpZPiO3V3rdGIqM+3LO8H3
+Tu52gIXciTvYymqkv2pnqB0bdLg+vzSG9rPHwpNgQcAEI9d+T8OPKVBHmaeLd0hB
+epHOhZSbMiEyuYvIo5Mg8PHZPi9L6aBQbhU/S4atuszGF0ltxHeAjI6reSprdOH+
+k46ttoMM5KX6WVpGJ+tWwbJOWmQTadLgBjLCOISKxlpGhpfGbGJCHdZdofYgCYZs
+jejhUlLsQt6WME6QNzBsLpaWeB8/B3isG3YxjvSrj0sMnxwDHTGpfsLX3gyim3pB
+vbsCiVYZ/S1uvtCa+u0TWgpa/flYjXTQSxoP9PcgTMD7cnJDYxpTc4LeHheqliSx
+owrc9VY7k4YU02SYex/uy7Opuj0qo6X9nCqxn77K1iWLrMbykHGiVvu5bPcBoutx
+lbY6apOW9jLYhYglPxAi6hCpNAuBxJKIsqqzpefV318y/qd+mRbxs0usv8WlwxjN
+Ro0IziZBRJN0MlJ2Ov+ND1LKFFZysHspVvjsmwqTq/jQtl1Ac3jPZIYx8zXBB/rO
+K8e+EfYDDVszDRLAx42/LOjSdpHve9/fXMRYmi5LIlfPecoALQo=
+=ka9O
 -----END PGP SIGNATURE-----
