@@ -50,11 +50,11 @@ The minimum set that gates a release. Run on **KDE-W** (daily-driver) plus **Hyp
 | [T01](./cases/launch.md#t01--app-launch) | Launch | App opens; main window renders within ~10s |
 | [T03](./cases/tray-and-window-chrome.md#t03--tray-icon-present) | Tray | Tray icon appears; click toggles window |
 | [T04](./cases/tray-and-window-chrome.md#t04--window-decorations-draw) | Window | OS-native frame draws and responds |
-| [T05](./cases/shortcuts-and-input.md#t05--url-handler-opens-claudeai-links-in-app) | Input | `xdg-open https://claude.ai/...` opens in-app |
+| [T05](./cases/shortcuts-and-input.md#t05--claude-url-handler-opens-links-in-app) | Input | `xdg-open https://claude.ai/...` opens in-app |
 | [T07](./cases/tray-and-window-chrome.md#t07--in-app-topbar-renders--clickable) | Window | Hybrid topbar renders, every button clicks |
 | [T08](./cases/tray-and-window-chrome.md#t08--hide-to-tray-on-close) | Window | Close button hides to tray, doesn't quit |
 | [T11](./cases/extensibility.md#t11--plugin-install-anthropic--partners) | Extensibility | Anthropic & Partners plugin install completes |
-| [T15](./cases/code-tab-foundations.md#t15--sign-in-completes-via-browser-handoff) | Auth | Sign-in completes via `xdg-open` browser handoff |
+| [T15](./cases/code-tab-foundations.md#t15--sign-in-completes-in-the-embedded-webview) | Auth | Sign-in completes via `xdg-open` browser handoff |
 | [T16](./cases/code-tab-foundations.md#t16--code-tab-loads) | Code tab | Code tab loads (no 403, no blank screen) |
 | [T17](./cases/code-tab-foundations.md#t17--folder-picker-opens) | Code tab | Folder picker opens via portal/native chooser |
 
